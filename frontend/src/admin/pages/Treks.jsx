@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PageState } from '../../components/common.jsx';
 import { PhotoPicker, TrekPhotos } from '../PhotoPicker.jsx';
+import Vis from '../Vis.jsx';
 import { useSession } from '../../lib/session.jsx';
 import { usePage, useTitle } from '../../lib/usePage.js';
 import { useSubmit } from '../../lib/useSubmit.js';
@@ -9,44 +10,26 @@ import { fmtDate, inr, rating } from '../../lib/util.js';
 
 export function Treks() {
   const page = usePage();
-  const { submit } = useSubmit();
   useTitle('Treks');
   const d = page.data;
   if (!d) return <PageState page={page} />;
+  const pending = (d.Pending || []).length;
   return (
     <>
-      {d.Pending && d.Pending.length > 0 && (
-        <section className="panel pending-dates">
-          <h2>Dates waiting for approval <span className="status pending">{d.Pending.length}</span></h2>
-          <div className="table-wrap">
-            <table className="table">
-              <tbody>
-                <tr><th>Trek</th><th>Date</th><th>Group size</th><th>Proposed by</th><th /></tr>
-                {d.Pending.map((p) => (
-                  <tr key={p.ID}>
-                    <td><strong>{p.TrekName}</strong></td>
-                    <td>{fmtDate(p.StartDate)}</td>
-                    <td>{p.Seats}</td>
-                    <td>{p.LeadName || '–'}<br /><span className="muted small">{p.ProposedAt}</span></td>
-                    <td className="actions">
-                      <form onSubmit={submit(`/admin/batches/${p.ID}/review`)} className="inline"><input type="hidden" name="status" value="live" /><button className="btn small act-approved">Approve</button></form>
-                      <form onSubmit={submit(`/admin/batches/${p.ID}/review`)} className="inline"><input type="hidden" name="status" value="rejected" /><button className="btn small act-rejected">Reject</button></form>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
       <div className="head-row">
         <h1>Treks</h1>
         <span className="head-actions"><Link className="btn ghost" to="/admin/trek-defaults">Trek defaults</Link> <Link className="btn" to="/admin/treks/new">+ New trek</Link></span>
       </div>
+      <p className="muted">A <b>trek</b> is the place: its name, price, itinerary, photos and pickup points, which make up its page on the website.
+        The days it runs are <b>events</b> (one event = this trek on one date, with its own seats, lead and registrations).
+        Add and manage dates under <Link to="/admin/events">Events</Link>.</p>
+      {pending > 0 && (
+        <p className="flash"><Link to="/admin/events?show=pending"><b>{pending}</b> {pending === 1 ? 'date' : 'dates'} proposed by trek leads, waiting for your approval →</Link></p>
+      )}
       <div className="table-wrap">
         <table className="table">
           <tbody>
-            <tr><th>Trek</th><th>Difficulty</th><th>Price</th><th>Next batch</th><th>Rating</th><th>Visible</th><th /></tr>
+            <tr><th>Trek</th><th>Difficulty</th><th>Price</th><th>Next date</th><th>Rating</th><th>On website</th><th /></tr>
             {d.Treks && d.Treks.length ? d.Treks.map((t) => (
               <tr key={t.ID}>
                 <td><strong>{t.Name}</strong><br /><span className="muted small">{t.Region}</span></td>
@@ -54,8 +37,12 @@ export function Treks() {
                 <td>₹{inr(t.Price)}</td>
                 <td>{t.NextBatch ? fmtDate(t.NextBatch) : <span className="muted">none</span>}</td>
                 <td>{t.Ratings ? `${rating(t.AvgRating)} (${t.Ratings})` : '–'}</td>
-                <td>{t.Active ? 'Yes' : <span className="muted">Hidden</span>}</td>
-                <td><Link to={`/admin/treks/${t.ID}`}>Edit &amp; batches →</Link></td>
+                <td>{t.Active ? 'Visible' : <span className="muted">Hidden</span>}</td>
+                <td className="actions">
+                  <Link className="btn small ghost" to={`/admin/treks/${t.ID}`}>Edit trek</Link>
+                  <Link className="btn small ghost" to={`/admin/events?trek=${t.ID}`}>Dates</Link>
+                  <Link className="btn small ghost" to={`/admin/registrations?trek=${t.ID}`}>Registrations</Link>
+                </td>
               </tr>
             )) : <tr><td colSpan={7} className="muted">No treks yet.</td></tr>}
           </tbody>
@@ -65,32 +52,8 @@ export function Treks() {
   );
 }
 
-function BatchRow({ b, leads, today }) {
-  const { submit } = useSubmit();
-  return (
-    <tr className={b.StartDate < today ? 'past' : undefined}>
-      <td><Link to={`/admin/events/${b.ID}`}>{fmtDate(b.StartDate)}</Link>{b.Status !== 'live' && <> <span className={`status ${b.Status}`}>{b.Status}</span></>}</td>
-      <td>{b.Taken} / {b.Seats}</td>
-      <td>{b.Bookings}</td>
-      <td>
-        <form onSubmit={submit(`/admin/batches/${b.ID}/lead`)} className="inline-form">
-          <select name="lead_id" defaultValue={b.LeadID || 0}>
-            <option value="0">— no lead —</option>
-            {leads.map((l) => <option key={l.ID} value={l.ID}>{l.Name}</option>)}
-          </select>
-          <input type="number" name="seats" defaultValue={b.Seats} min="1" className="narrow" title="Seats" />
-          <button className="btn small ghost">Update</button>
-        </form>
-      </td>
-      <td>
-        {b.Bookings === 0 && (
-          <form onSubmit={submit(`/admin/batches/${b.ID}/delete`, { confirm: 'Delete this batch?' })} className="inline">
-            <button className="linklike danger">Delete</button>
-          </form>
-        )}
-      </td>
-    </tr>
-  );
+function Section({ title, children }) {
+  return <div className="form-section"><h3>{title}</h3>{children && <p className="muted small">{children}</p>}</div>;
 }
 
 // UseDefault copies the common text from Trek defaults into one field of the
@@ -139,7 +102,6 @@ export function TrekForm() {
   const page = usePage();
   const { PublicURL } = useSession();
   const { submit, busy, error } = useSubmit();
-  const batchForm = useSubmit();
   const trailForm = useSubmit();
   const [tpl, setTpl] = useState('');
   const d = page.data;
@@ -158,10 +120,16 @@ export function TrekForm() {
         {!isNew && <> · <a href={`${PublicURL}/treks/${t.Slug}`} target="_blank" rel="noopener noreferrer">View public page</a></>}
       </p>
       <h1>{isNew ? 'New trek' : `Edit ${t.Name}`}</h1>
+      <p className="muted vis-legend">
+        <span>Each field says who sees it:</span>
+        <span><Vis to="public" /> on the website</span>
+        <span><Vis to="paid" /> only trekkers who paid</span>
+        <span><Vis to="admin" /> only the team, here</span>
+      </p>
 
       {!isNew && (
         <form key={`trail-${t.ID}-${t.TrailUpdated}`} onSubmit={trailForm.submit(`/admin/treks/${t.ID}/trail`)} className="form panel trail-form">
-          <strong>Trail status</strong> <span className="muted small">Shown on the trek page and cards.{t.TrailUpdated ? ` Last updated ${fmtDate(t.TrailUpdated)}.` : ''}</span>
+          <strong>Trail status</strong> <Vis to="public" /> <span className="muted small">Shown on the trek page and cards. Saves on its own.{t.TrailUpdated ? ` Last updated ${fmtDate(t.TrailUpdated)}.` : ''}</span>
           {trailForm.error && <div className="flash err">{trailForm.error}</div>}
           <div className="row">
             <label>Status
@@ -179,7 +147,7 @@ export function TrekForm() {
 
       {isNew && (d.Library || []).length > 0 && (
         <div className="panel start-from">
-          <label>Start from a known trek
+          <label>Start from a known trek <Vis to="admin" />
             <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
               <option value="">Blank trek</option>
               {d.Library.map((k) => <option key={k.Slug} value={k.Slug}>{k.Name}</option>)}
@@ -190,103 +158,117 @@ export function TrekForm() {
       )}
       <form key={t.ID || `new-${tpl}`} onSubmit={submit(isNew ? '/admin/treks/new' : `/admin/treks/${id}`)} className="form panel">
         {(error || d.Err) && <div className="flash err">{error || d.Err}</div>}
+
+        <Section title="Basics">Shown at the top of the trek page and on trek cards.</Section>
         <div className="row">
-          <label>Name <input name="name" defaultValue={t.Name} required maxLength={120} /></label>
-          <label>URL slug <input name="slug" defaultValue={t.Slug} placeholder="auto from name" maxLength={120} /></label>
+          <label>Name <Vis to="public" /> <input name="name" defaultValue={t.Name} required maxLength={120} /></label>
+          <label>URL slug <Vis to="public" /> <input name="slug" defaultValue={t.Slug} placeholder="auto from name" maxLength={120} />
+            <span className="hint">The last part of the page address: beyondexpeditions.in/treks/<b>{t.Slug || 'slug'}</b>. Changing it breaks links already shared.</span></label>
         </div>
         <div className="row">
-          <label>Region <input name="region" defaultValue={t.Region} placeholder="e.g. Chikkamagaluru" /></label>
-          <label>Duration <input name="duration" defaultValue={t.Duration} placeholder="e.g. 2 days / 1 night" /></label>
+          <label>Region <Vis to="public" /> <input name="region" defaultValue={t.Region} placeholder="e.g. Chikkamagaluru" /></label>
+          <label>Duration <Vis to="public" /> <input name="duration" defaultValue={t.Duration} placeholder="e.g. 2 days / 1 night" /></label>
         </div>
         <div className="row">
-          <label>Distance (km) <input type="number" name="distance_km" defaultValue={t.DistanceKm} min="0" /></label>
-          <label>Max altitude (m) <input type="number" name="max_altitude" defaultValue={t.MaxAltitude} min="0" /></label>
-          <label>Difficulty
+          <label>Distance (km) <Vis to="public" /> <input type="number" name="distance_km" defaultValue={t.DistanceKm} min="0" /></label>
+          <label>Max altitude (m) <Vis to="public" /> <input type="number" name="max_altitude" defaultValue={t.MaxAltitude} min="0" /></label>
+          <label>Difficulty <Vis to="public" />
             <select name="difficulty" defaultValue={t.Difficulty}>
               {d.Difficulties.map((x) => <option key={x}>{x}</option>)}
             </select>
           </label>
-          <label>Price per person (₹) <input type="number" name="price" defaultValue={t.Price} min="0" required /></label>
+          <label>Price per person (₹) <Vis to="public" /> <input type="number" name="price" defaultValue={t.Price} min="0" required /></label>
         </div>
-        <label>Short summary (shown on cards) <input name="summary" defaultValue={t.Summary} maxLength={300} /></label>
-        <label>Full description <textarea name="description" rows="8" defaultValue={t.Description} /></label>
-        <label>Best season <input name="best_season" defaultValue={t.BestSeason} placeholder="e.g. September – February" maxLength={80} /></label>
-        <label>Itinerary
+        <label>Short summary <Vis to="public" /> <input name="summary" defaultValue={t.Summary} maxLength={300} /><span className="hint">One or two lines on the trek cards and under the trek name.</span></label>
+        <label>Full description <Vis to="public" /> <textarea name="description" rows="8" defaultValue={t.Description} /></label>
+        <label>Best season <Vis to="public" /> <input name="best_season" defaultValue={t.BestSeason} placeholder="e.g. September – February" maxLength={80} /></label>
+
+        <Section title="Trip details">The itinerary, what's included and what to bring, on the trek page.</Section>
+        <label>Itinerary <Vis to="public" />
           <textarea name="itinerary" rows="10" defaultValue={t.Itinerary} />
           <span className="hint">One step per paragraph. The first line is the time or day, the next lines are the details. Leave a blank line between steps.</span>
         </label>
         <div className="row">
-          <label>Included (one per line) <textarea name="inclusions" rows="6" defaultValue={t.Inclusions} /></label>
-          <label>Not included (one per line) <textarea name="exclusions" rows="6" defaultValue={t.Exclusions} /><UseDefault field="exclusions" defaults={d.Defaults} /></label>
+          <label>Included (one per line) <Vis to="public" /> <textarea name="inclusions" rows="6" defaultValue={t.Inclusions} /></label>
+          <label>Not included (one per line) <Vis to="public" /> <textarea name="exclusions" rows="6" defaultValue={t.Exclusions} /><UseDefault field="exclusions" defaults={d.Defaults} /></label>
         </div>
-        <label>What to carry (one per line) <textarea name="things_to_carry" rows="8" defaultValue={t.ThingsToCarry} placeholder={'Clothing:\nFull-sleeve T-shirt\nRain jacket\nFootwear:\nTrekking shoes with good grip'} />
+        <label>What to carry (one per line) <Vis to="public" /> <textarea name="things_to_carry" rows="8" defaultValue={t.ThingsToCarry} placeholder={'Clothing:\nFull-sleeve T-shirt\nRain jacket\nFootwear:\nTrekking shoes with good grip'} />
           <span className="hint">Optional groups: a line ending in a colon, like <code>Clothing:</code>, starts a group.</span><UseDefault field="things_to_carry" defaults={d.Defaults} /></label>
-        <label>FAQs
+        <label>FAQs <Vis to="public" />
           <textarea name="faqs" rows="8" defaultValue={t.FAQs} />
           <span className="hint">First line is the question, the next lines are the answer. Leave a blank line between questions.</span>
           <UseDefault field="faqs" defaults={d.Defaults} />
         </label>
+
+        <Section title="Photos" />
         <div className="field">
-          <strong>Cover photo</strong>
+          <strong>Cover photo</strong> <Vis to="public" />
           <PhotoPicker name="photo" value={t.Photo} options={d.Photos} emptyLabel="— none (uses a mountain graphic) —" />
         </div>
         <div className="field">
-          <strong>Trek photos</strong>
+          <strong>Trek photos</strong> <Vis to="public" />
           {isNew
             ? <span className="hint">Save the trek first, then come back here to add its photos (they appear in the Photos section of the trek page).</span>
             : <><span className="hint">The photos shown in the Photos section of the trek page. They upload straight away; you don't need to press Save.</span>
               <TrekPhotos key={t.Slug} slug={t.Slug} photos={d.TrekPhotos} /></>}
         </div>
+
+        <Section title="Map, chart and trek finder" />
         <div className="row">
-          <label>Latitude <input name="lat" defaultValue={t.Lat || ''} placeholder="e.g. 13.13" inputMode="decimal" /></label>
-          <label>Longitude <input name="lng" defaultValue={t.Lng || ''} placeholder="e.g. 75.27" inputMode="decimal" /></label>
-          <label>Finder tags <input name="tags" defaultValue={t.Tags} placeholder="waterfalls, grasslands, sunrise, forest, summit, rocky" />
-            <span className="hint">Used by the trek finder. Comma separated.</span></label>
+          <label>Latitude <Vis to="public" /> <input name="lat" defaultValue={t.Lat || ''} placeholder="e.g. 13.13" inputMode="decimal" />
+            <span className="hint">With longitude, puts a pin for this trek on the home page map.</span></label>
+          <label>Longitude <Vis to="public" /> <input name="lng" defaultValue={t.Lng || ''} placeholder="e.g. 75.27" inputMode="decimal" /></label>
+          <label>Finder tags <Vis to="admin" /> <input name="tags" defaultValue={t.Tags} placeholder="waterfalls, grasslands, sunrise, forest, summit, rocky" />
+            <span className="hint">Never displayed. The trek finder quiz uses them to match trekkers to this trek. Comma separated.</span></label>
         </div>
-        <label>Elevation profile (optional)
+        <label>Elevation profile (optional) <Vis to="public" />
           <textarea name="elevation" rows="4" defaultValue={t.Elevation} placeholder={'0 820\n2.5 1100\n5 1520'} />
-          <span className="hint">One point per line: distance in km, then altitude in m. Take these from a GPS track (Strava, Wikiloc). Leave empty to hide the chart.</span>
+          <span className="hint">Draws the height chart on the trek page. One point per line: distance in km, then altitude in m. Take these from a GPS track (Strava, Wikiloc). Leave empty to hide the chart.</span>
         </label>
-        <label>Pickup points (one per line) <textarea name="pickup_points" rows="4" defaultValue={t.PickupPoints} placeholder={'Majestic, Shanthala Silks | 11:00 PM\nIndiranagar Metro | 11:30 PM\nSilk Board Junction | 1:00 AM'} />
+
+        <Section title="Booking" />
+        <label>Pickup points (one per line) <Vis to="public" /> <textarea name="pickup_points" rows="4" defaultValue={t.PickupPoints} placeholder={'Majestic, Shanthala Silks | 11:00 PM\nIndiranagar Metro | 11:30 PM\nSilk Board Junction | 1:00 AM'} />
           <span className="hint">Add the time after a <code>|</code>. Trekkers see the times on the trek page and pick one when booking.</span></label>
-        <label>WhatsApp group invite link <input name="whatsapp_group" defaultValue={d.WhatsAppGroup || ''} placeholder="https://chat.whatsapp.com/…" />
-          <span className="hint">The trek's permanent WhatsApp group (Group info → Invite via link → Copy link). Only trekkers who have paid get it. Turn on "Approve new members" in the group.</span></label>
-        <label>Keep this trek a secret until <input type="datetime-local" name="reveal_at" defaultValue={d.RevealField || ''} />
+        <label>WhatsApp group invite link <Vis to="paid" /> <input name="whatsapp_group" defaultValue={d.WhatsAppGroup || ''} placeholder="https://chat.whatsapp.com/…" />
+          <span className="hint">The trek's permanent WhatsApp group (Group info → Invite via link → Copy link). Never shown on the website: only trekkers who have paid get it, in their confirmation message. Turn on "Approve new members" in the group.</span></label>
+
+        <Section title="Visibility on the website" />
+        <label>Keep this trek a secret until <Vis to="public" /> <input type="datetime-local" name="reveal_at" defaultValue={d.RevealField || ''} />
           <span className="hint">Indian time. Until then the website shows a mystery card with no name, photo or link, and bookings are refused. At this time the trek appears by itself. Leave blank to show it now.</span></label>
         <label className="check"><input type="checkbox" name="active" defaultChecked={t.Active} /> Visible to trekkers</label>
+        <span className="hint">Untick to take the whole trek (and all its dates) off the website.</span>
         <button className="btn" disabled={busy}>Save trek</button>
       </form>
 
       {!isNew && (
         <>
-          <h2>Batches</h2>
+          <div className="c-head">
+            <h2>Dates of this trek</h2>
+            <span className="head-actions">
+              <Link className="btn small ghost" to={`/admin/events?trek=${t.ID}&show=all`}>Manage in Events</Link>
+              <Link className="btn small" to={`/admin/events/new?trek=${t.ID}`}>+ Add a date</Link>
+            </span>
+          </div>
+          <p className="muted small">Each date is an event. Open one to change its seats, lead or booking time, publish it, or see its registrations.</p>
           <div className="table-wrap">
             <table className="table">
               <tbody>
-                <tr><th>Date</th><th>Seats taken</th><th>Requests</th><th>Lead &amp; seats</th><th /></tr>
+                <tr><th>Date</th><th>Status</th><th>Seats confirmed</th><th>Registrations</th><th>Lead</th><th /></tr>
                 {d.Batches && d.Batches.length
-                  ? d.Batches.map((b) => <BatchRow key={`${b.ID}-${b.LeadID}-${b.Seats}`} b={b} leads={d.Leads} today={d.Today} />)
-                  : <tr><td colSpan={5} className="muted">No batches yet.</td></tr>}
+                  ? d.Batches.map((b) => (
+                    <tr key={b.ID} className={b.StartDate < d.Today ? 'past' : undefined}>
+                      <td><strong>{fmtDate(b.StartDate)}</strong>{b.StartDate < d.Today ? <span className="muted small"> (past)</span> : null}</td>
+                      <td><span className={`status ${b.Status}`}>{b.Status === 'live' ? 'published' : b.Status}</span></td>
+                      <td>{b.Taken} / {b.Seats}</td>
+                      <td>{b.Bookings ? <Link to={`/admin/registrations?trek=${t.ID}&event=${b.ID}`}>{b.Bookings}</Link> : 0}</td>
+                      <td>{b.LeadName || <span className="muted">not assigned</span>}</td>
+                      <td><Link to={`/admin/events/${b.ID}`}>Open event →</Link></td>
+                    </tr>
+                  ))
+                  : <tr><td colSpan={6} className="muted">No dates yet. <Link to={`/admin/events/new?trek=${t.ID}`}>Add the first date</Link>.</td></tr>}
               </tbody>
             </table>
           </div>
-
-          <form onSubmit={batchForm.submit(`/admin/treks/${t.ID}/batches`)} className="form panel">
-            <strong>Add a batch</strong>
-            {batchForm.error && <div className="flash err">{batchForm.error}</div>}
-            <div className="row">
-              <label>Start date <input type="date" name="start_date" min={d.Today} required /></label>
-              <label>Seats <input type="number" name="seats" defaultValue="20" min="1" required /></label>
-              <label>Bookings open on <input type="datetime-local" name="opens_at" required title="Indian time" /></label>
-              <label>Trek lead
-                <select name="lead_id" defaultValue="0">
-                  <option value="0">— assign later —</option>
-                  {d.Leads.map((l) => <option key={l.ID} value={l.ID}>{l.Name}</option>)}
-                </select>
-              </label>
-            </div>
-            <button className="btn" disabled={batchForm.busy}>Add as draft</button>
-          </form>
 
           <section className="panel danger-zone">
             <strong>Delete this trek</strong>

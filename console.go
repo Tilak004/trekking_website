@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -232,36 +233,52 @@ func (a *App) eventByID(id int64) (Event, error) {
 	return scanEvent(a.db.QueryRow(eventSelect+` WHERE b.id = ?`, id))
 }
 
-var eventFilters = []struct {
-	Key, Label string
-	Where      string `json:"-"`
-}{
-	{"upcoming", "Upcoming", `WHERE b.start_date >= date('now') AND b.status IN ('live', 'draft', 'pending') ORDER BY b.start_date, b.id`},
-	{"draft", "Drafts", `WHERE b.status = 'draft' ORDER BY b.start_date, b.id`},
-	{"pending", "Proposed by leads", `WHERE b.status = 'pending' ORDER BY b.start_date, b.id`},
-	{"cancelled", "Cancelled", `WHERE b.status = 'cancelled' ORDER BY b.start_date DESC, b.id DESC`},
-	{"past", "Past", `WHERE b.start_date < date('now') AND b.status = 'live' ORDER BY b.start_date DESC, b.id DESC`},
-	{"all", "All", `ORDER BY b.start_date DESC, b.id DESC`},
+type eventFilter struct {
+	Key, Label   string
+	Where, Order string `json:"-"`
+	Count        int
 }
 
+var eventFilters = []eventFilter{
+	{Key: "upcoming", Label: "Upcoming", Where: `b.start_date >= date('now') AND b.status IN ('live', 'draft', 'pending')`, Order: `b.start_date, b.id`},
+	{Key: "draft", Label: "Drafts", Where: `b.status = 'draft'`, Order: `b.start_date, b.id`},
+	{Key: "pending", Label: "Proposed by leads", Where: `b.status = 'pending'`, Order: `b.start_date, b.id`},
+	{Key: "cancelled", Label: "Cancelled", Where: `b.status = 'cancelled'`, Order: `b.start_date DESC, b.id DESC`},
+	{Key: "past", Label: "Past", Where: `b.start_date < date('now') AND b.status = 'live'`, Order: `b.start_date DESC, b.id DESC`},
+	{Key: "all", Label: "All", Where: `1 = 1`, Order: `b.start_date DESC, b.id DESC`},
+}
+
+// consoleEvents lists events (a trek on a date). ?show= picks the tab and
+// ?trek= narrows the list to one trek's dates.
 func (a *App) consoleEvents(w http.ResponseWriter, r *http.Request) {
 	filter := r.URL.Query().Get("show")
-	where := eventFilters[0].Where
-	found := false
+	trek := int64(formInt(r, "trek"))
+	pick := eventFilters[0]
 	for _, f := range eventFilters {
 		if f.Key == filter {
-			where, found = f.Where, true
+			pick = f
 		}
 	}
-	if !found {
-		filter = eventFilters[0].Key
+	trekCond, args := "", []any{}
+	if trek > 0 {
+		trekCond, args = " AND b.trek_id = ?", []any{trek}
 	}
-	events, err := a.queryEvents(where + ` LIMIT 300`)
+	// Each tab shows how many events it holds, so proposed dates aren't missed.
+	tabs := slices.Clone(eventFilters)
+	for i := range tabs {
+		a.db.QueryRow(`SELECT COUNT(*) FROM batches b WHERE `+tabs[i].Where+trekCond, args...).Scan(&tabs[i].Count)
+	}
+	events, err := a.queryEvents(`WHERE `+pick.Where+trekCond+` ORDER BY `+pick.Order+` LIMIT 300`, args...)
 	if err != nil {
 		a.serverError(w, err)
 		return
 	}
-	a.render(w, r, "console_events.html", map[string]any{"Events": events, "Filter": filter, "Filters": eventFilters})
+	treks, err := a.listTreks(false)
+	if err != nil {
+		a.serverError(w, err)
+		return
+	}
+	a.render(w, r, "console_events.html", map[string]any{"Events": events, "Filter": pick.Key, "Filters": tabs, "Trek": trek, "Treks": treks})
 }
 
 func (a *App) renderEvent(w http.ResponseWriter, r *http.Request, e Event, errMsg string) {
@@ -444,30 +461,61 @@ func (a *App) consoleDeleteEvent(w http.ResponseWriter, r *http.Request) {
 
 // ---- registrations ----
 
-// registrationFilter reads ?event=, ?status= and ?scope= and returns the SQL
-// that selects the matching bookings. By default only upcoming events show.
+// The status choices on the registrations page. "active" is the default: the
+// registrations that still count (cancelled and rejected ones are hidden).
+type statusOption struct {
+	Key, Label string
+	Where      string `json:"-"`
+}
+
+var registrationStatuses = []statusOption{
+	{"active", "Active (waiting, approved, trek done)", `k.status IN ('requested', 'approved', 'completed')`},
+	{StatusRequested, "Waiting for approval", `k.status = 'requested'`},
+	{"unpaid", "Approved, not paid yet", `k.status = 'approved' AND k.paid_at = ''`},
+	{"paid", "Paid", `k.status IN ('approved', 'completed') AND k.paid_at != ''`},
+	{StatusCompleted, "Trek done", `k.status = 'completed'`},
+	{"closed", "Cancelled or rejected", `k.status IN ('cancelled', 'rejected')`},
+	{"all", "Everything", ``},
+}
+
+// registrationFilter reads ?trek=, ?event=, ?status= and ?scope= and returns
+// the SQL that selects the matching bookings. By default it shows the active
+// registrations of upcoming events, across all treks.
 func registrationFilter(r *http.Request) (where string, args []any, f map[string]any) {
 	q := r.URL.Query()
-	event, status, scope := int64(formInt(r, "event")), q.Get("status"), q.Get("scope")
+	trek, event, status, scope := int64(formInt(r, "trek")), int64(formInt(r, "event")), q.Get("status"), q.Get("scope")
 	if scope != "all" {
 		scope = "current"
 	}
 	var conds []string
+	if trek > 0 {
+		conds, args = append(conds, "b.trek_id = ?"), append(args, trek)
+	}
 	switch {
 	case event > 0:
 		conds, args = append(conds, "b.id = ?"), append(args, event)
 	case scope == "current":
 		conds = append(conds, "b.start_date >= date('now')")
 	}
-	for _, s := range bookingStatuses {
-		if s == status {
-			conds, args = append(conds, "k.status = ?"), append(args, status)
+	// Older links used plain "approved"; treat it like the other plain statuses.
+	if status == StatusApproved {
+		conds, args = append(conds, "k.status = ?"), append(args, status)
+	} else {
+		opt := registrationStatuses[0]
+		for _, o := range registrationStatuses {
+			if o.Key == status {
+				opt = o
+			}
+		}
+		status = opt.Key
+		if opt.Where != "" {
+			conds = append(conds, opt.Where)
 		}
 	}
 	if len(conds) > 0 {
 		where = "WHERE " + strings.Join(conds, " AND ")
 	}
-	return where, args, map[string]any{"Event": event, "Status": status, "Scope": scope}
+	return where, args, map[string]any{"Trek": trek, "Event": event, "Status": status, "Scope": scope}
 }
 
 func (a *App) consoleRegistrations(w http.ResponseWriter, r *http.Request) {
@@ -477,15 +525,36 @@ func (a *App) consoleRegistrations(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, err)
 		return
 	}
-	events, err := a.queryEvents(`WHERE b.start_date >= date('now') AND b.status = 'live' ORDER BY b.start_date, b.id`)
+	// The date dropdown: with a trek chosen, every date of that trek (past ones
+	// too); otherwise the upcoming dates (or all dates, when showing past events).
+	evWhere, evArgs := `WHERE b.start_date >= date('now') AND b.status IN ('live', 'cancelled')`, []any{}
+	if t, _ := f["Trek"].(int64); t > 0 {
+		evWhere, evArgs = `WHERE b.trek_id = ? AND b.status IN ('live', 'cancelled')`, []any{t}
+	} else if f["Scope"] == "all" {
+		evWhere = `WHERE b.status IN ('live', 'cancelled')`
+	}
+	events, err := a.queryEvents(evWhere+` ORDER BY b.start_date, b.id LIMIT 300`, evArgs...)
 	if err != nil {
 		a.serverError(w, err)
 		return
 	}
-	people := 0
+	// A date picked from a link (say a past one) still shows in the dropdown.
+	if id, _ := f["Event"].(int64); id > 0 && !slices.ContainsFunc(events, func(e Event) bool { return e.ID == id }) {
+		if e, err := a.eventByID(id); err == nil {
+			events = append(events, e)
+		}
+	}
+	treks, err := a.listTreks(false)
+	if err != nil {
+		a.serverError(w, err)
+		return
+	}
+	// People in the list, and how many of them still count for the trek.
+	people, activePeople := 0, 0
 	for _, k := range bookings {
+		people += k.People
 		if k.Status == StatusApproved || k.Status == StatusCompleted || k.Status == StatusRequested {
-			people += k.People
+			activePeople += k.People
 		}
 	}
 	groups, err := a.groupBookings(bookings)
@@ -493,7 +562,8 @@ func (a *App) consoleRegistrations(w http.ResponseWriter, r *http.Request) {
 		a.serverError(w, err)
 		return
 	}
-	f["Bookings"], f["Groups"], f["Events"], f["Statuses"], f["People"] = bookings, groups, events, bookingStatuses, people
+	f["Bookings"], f["Groups"], f["Events"], f["Statuses"], f["People"] = bookings, groups, events, registrationStatuses, people
+	f["ActivePeople"], f["Registrations"], f["Treks"] = activePeople, len(bookings), treks
 	f["Back"] = r.URL.RequestURI()
 	f["Query"] = r.URL.RawQuery
 	a.render(w, r, "console_registrations.html", f)

@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import Vis from '../Vis.jsx';
 import { PageState } from '../../components/common.jsx';
 import { usePage, useTitle } from '../../lib/usePage.js';
 import { useSubmit } from '../../lib/useSubmit.js';
@@ -42,15 +43,33 @@ function CancelEvent({ e }) {
 
 export function Events() {
   const page = usePage();
+  const navigate = useNavigate();
   useTitle('Events');
   const d = page.data;
   if (!d) return <PageState page={page} />;
+  const trekQ = d.Trek ? `&trek=${d.Trek}` : '';
+  const trek = (d.Treks || []).find((t) => t.ID === d.Trek);
   return (
     <>
-      <div className="c-head"><h1>Events</h1><Link className="btn" to="/admin/events/new">+ New event</Link></div>
-      <p className="muted">An event is a trek on a specific date. Drafts are only visible here until you publish them.</p>
+      <div className="c-head"><h1>Events</h1><Link className="btn" to={`/admin/events/new${d.Trek ? `?trek=${d.Trek}` : ''}`}>+ New event</Link></div>
+      <p className="muted">An <b>event</b> is one date of a trek: when it runs, how many seats, who leads it, and who registered.
+        The trek itself (name, price, itinerary, photos) is edited under <Link to="/admin/treks">Treks</Link>, once, and shared by all its dates.
+        Drafts are only visible here until you publish them.</p>
+      <div className="c-filters">
+        <label>Trek
+          <select value={d.Trek || 0} onChange={(e) => navigate(`/admin/events?show=${d.Filter}${e.target.value !== '0' ? `&trek=${e.target.value}` : ''}`)}>
+            <option value="0">All treks</option>
+            {(d.Treks || []).map((t) => <option key={t.ID} value={t.ID}>{t.Name}{!t.Active ? ' (hidden)' : ''}</option>)}
+          </select>
+        </label>
+        {trek && <Link className="small c-filters-reset" to={`/admin/treks/${trek.ID}`}>Edit {trek.Name} →</Link>}
+      </div>
       <nav className="tabs">
-        {d.Filters.map((f) => <Link key={f.Key} to={`/admin/events?show=${f.Key}`} className={f.Key === d.Filter ? 'on' : undefined}>{f.Label}</Link>)}
+        {d.Filters.map((f) => (
+          <Link key={f.Key} to={`/admin/events?show=${f.Key}${trekQ}`} className={f.Key === d.Filter ? 'on' : undefined}>
+            {f.Label} <span className={f.Key === 'pending' && f.Count ? 'status pending' : 'muted small'}>{f.Count}</span>
+          </Link>
+        ))}
       </nav>
       <div className="table-wrap">
         <table className="table">
@@ -166,14 +185,15 @@ export function EventPage() {
               </>
             )}
           </label>
-          <label>Start date <input type="date" name="start_date" defaultValue={e.StartDate} min={isNew ? d.Today : undefined} required /></label>
-          <label>Bookings open on <input type="datetime-local" name="opens_at" defaultValue={e.OpensField} required={isNew} /><span className="hint">Indian time. Until then the event shows "Opening soon" and can't be booked.</span></label>
-          <label>Group size (seats) <input type="number" name="seats" defaultValue={e.Seats} min="1" max="500" required /></label>
-          <label>Trek lead
+          <label>Start date <Vis to="public" /> <input type="date" name="start_date" defaultValue={e.StartDate} min={isNew ? d.Today : undefined} required /></label>
+          <label>Bookings open on <Vis to="public" /> <input type="datetime-local" name="opens_at" defaultValue={e.OpensField} required={isNew} /><span className="hint">Indian time. Until then the event shows "Opening soon" and can't be booked.</span></label>
+          <label>Group size (seats) <Vis to="public" /> <input type="number" name="seats" defaultValue={e.Seats} min="1" max="500" required /><span className="hint">Trekkers see the seats left when booking.</span></label>
+          <label>Trek lead <Vis to="public" />
             <select name="lead_id" defaultValue={e.LeadID || 0}>
               <option value="0">— assign later —</option>
               {d.Leads.map((l) => <option key={l.ID} value={l.ID}>{l.Name}</option>)}
             </select>
+            <span className="hint">Shown on the lead's public profile and on each trekker's booking.</span>
           </label>
         </div>
         <div className="row-btns">
@@ -196,7 +216,7 @@ export function EventPage() {
           <section className="c-block">
             <div className="c-head">
               <h2>Registrations</h2>
-              <a href={`/admin/registrations.csv?event=${e.ID}`}>Download CSV</a>
+              <a href={`/admin/registrations.csv?event=${e.ID}&status=all`}>Download CSV</a>
             </div>
             <RegTable bookings={d.Bookings} back={d.Back} />
           </section>

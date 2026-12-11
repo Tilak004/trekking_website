@@ -56,7 +56,21 @@ body.console { background: var(--surface-2); margin: 0; font-size: 1rem; }
 .btn.ghost, button.btn.ghost { background: transparent; color: var(--text); border: 1.5px solid var(--line); }
 .btn.ghost:hover { border-color: var(--text); }
 
-.c-filters { display: flex; flex-wrap: wrap; gap: 12px; }
+.c-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.c-filters.panel { padding: 14px 16px; margin-bottom: 10px; }
+.c-filters-reset { align-self: center; }
+.c-summary { margin: 0 0 18px; }
+/* who can see a form field: on the website, after payment, or only here */
+.vis { display: inline-block; align-self: flex-start; width: fit-content; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font: 700 .68rem var(--font-head); letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+.vis.public { background: var(--ok-bg); color: var(--ok); }
+.vis.paid { background: var(--warn-bg); color: var(--warn); }
+.vis.admin { background: var(--info-bg); color: var(--info); }
+.vis-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+.vis-legend .vis { margin-left: 0; }
+.form-section { margin: 18px 0 4px; padding-top: 12px; border-top: 1.5px solid var(--line); }
+.form-section:first-of-type { border-top: 0; padding-top: 0; }
+.form-section h3 { margin: 0; font-size: 1rem; }
+.form-section p { margin: 2px 0 0; }
 .c-filters label { display: flex; flex-direction: column; gap: 4px; font: 700 0.84rem var(--font-head); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .c-filters select, .console .form input, .console .form select { font: 500 .95rem var(--font-body); padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; min-width: 190px; }
 
