@@ -379,6 +379,11 @@ main { padding-top: 12px; }
 .faqs summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 1.4rem; color: var(--sun-dark); }
 .faqs details[open] summary::after { content: "−"; }
 .faqs details p { margin: 0; padding: 0 14px 12px; color: var(--muted); white-space: pre-line; }
+/* Home page FAQ: two independent columns on wide screens, one list on phones. */
+.faq-cols { display: grid; grid-template-columns: 1fr; }
+@media (min-width: 900px) {
+  .faq-cols { grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
+}
 
 /* ---------- about & legal ---------- */
 .banner.short { min-height: 300px; }

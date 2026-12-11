@@ -144,8 +144,15 @@ export default function Home() {
           <div className="section-head">
             <h2>Questions, answered</h2>
           </div>
-          <div className="faqs">
-            {d.FAQs.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+          {/* Two independent columns on wide screens (first half left, second
+              half right), so opening one answer only pushes down its own
+              column. On phones the columns stack into one list, in order. */}
+          <div className="faqs faq-cols">
+            {[d.FAQs.slice(0, Math.ceil(d.FAQs.length / 2)), d.FAQs.slice(Math.ceil(d.FAQs.length / 2))].map((col, i) => (
+              <div className="faq-col" key={i}>
+                {col.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+              </div>
+            ))}
           </div>
         </section>
       )}
