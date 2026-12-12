@@ -60,6 +60,7 @@ body.console { background: var(--surface-2); margin: 0; font-size: 1rem; }
 .c-filters.panel { padding: 14px 16px; margin-bottom: 10px; }
 .c-filters-reset { align-self: center; }
 .c-summary { margin: 0 0 18px; }
+.merge-form { margin-top: 6px; }
 /* who can see a form field: on the website, after payment, or only here */
 .vis { display: inline-block; align-self: flex-start; width: fit-content; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font: 700 .68rem var(--font-head); letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
 .vis.public { background: var(--ok-bg); color: var(--ok); }

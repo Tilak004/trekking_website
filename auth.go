@@ -248,8 +248,16 @@ func resetAdminPassword(db *sql.DB) error {
 	return nil
 }
 
-// guestUser finds or creates a guest account for someone booking without
-// signing up, keyed by their phone number, and logs them in.
+// guestUser creates a guest account for someone booking without signing up,
+// and logs them in on this browser (so a second booking from the same browser
+// stays on the same account; see bookTrek).
+//
+// It never looks up an existing account by phone number: nobody proves they own
+// the number they type, so doing that would let anyone who knows a phone number
+// into that person's bookings. A returning guest on another device gets a new
+// guest account instead; the admin Customers page flags accounts that share a
+// phone and can merge them. Guests reach a booking from any device through its
+// private link (see PayPath), which we send them on WhatsApp.
 func (a *App) guestUser(w http.ResponseWriter, r *http.Request, name, phone string) (*User, error) {
 	digits := strings.Map(func(c rune) rune {
 		if c >= '0' && c <= '9' {
@@ -263,25 +271,19 @@ func (a *App) guestUser(w http.ResponseWriter, r *http.Request, name, phone stri
 	if name == "" || len(digits) != 10 {
 		return nil, fmt.Errorf("guest booking needs a name and a 10-digit phone")
 	}
-	email := "guest-" + digits + "@guest.beyondexpeditions.local"
-	var id int64
-	err := a.db.QueryRow(`SELECT id FROM users WHERE email = ?`, email).Scan(&id)
-	if errors.Is(err, sql.ErrNoRows) {
-		hash, herr := bcrypt.GenerateFromPassword([]byte(randomToken(16)), bcrypt.DefaultCost)
-		if herr != nil {
-			return nil, herr
-		}
-		res, ierr := a.db.Exec(`INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)`,
-			name, email, "+91 "+digits[:5]+" "+digits[5:], string(hash))
-		if ierr != nil {
-			return nil, ierr
-		}
-		id, _ = res.LastInsertId()
-	} else if err != nil {
+	// A placeholder address, unique per guest account. It must keep the "guest-"
+	// prefix: that is how the rest of the site tells guest accounts apart.
+	email := "guest-" + digits + "-" + randomToken(6) + "@guest.beyondexpeditions.local"
+	hash, err := bcrypt.GenerateFromPassword([]byte(randomToken(16)), bcrypt.DefaultCost)
+	if err != nil {
 		return nil, err
-	} else {
-		a.db.Exec(`UPDATE users SET name = ? WHERE id = ?`, name, id)
 	}
+	res, err := a.db.Exec(`INSERT INTO users (name, email, phone, password_hash) VALUES (?, ?, ?, ?)`,
+		name, email, "+91 "+digits[:5]+" "+digits[5:], string(hash))
+	if err != nil {
+		return nil, err
+	}
+	id, _ := res.LastInsertId()
 	if err := a.startSession(w, r, id); err != nil {
 		return nil, err
 	}

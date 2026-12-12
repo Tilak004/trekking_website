@@ -3,6 +3,8 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"fmt"
+	"log"
 	"net/http"
 	"slices"
 	"strings"
@@ -392,7 +394,13 @@ type Customer struct {
 	User
 	Guest     bool
 	Confirmed int     // bookings approved or done (not waiting, cancelled or rejected)
-	Duplicate []string // names of other accounts with the same phone number
+	Duplicate []DupRef // other accounts with the same phone number
+}
+
+type DupRef struct {
+	ID    int64
+	Name  string
+	Guest bool
 }
 
 var customerTabs = []struct {
@@ -481,7 +489,7 @@ FROM users u WHERE u.is_admin = 0 ORDER BY u.id DESC LIMIT 5000`)
 	for i := range all {
 		for _, j := range byPhone[phoneKey(all[i].Phone)] {
 			if j != i {
-				all[i].Duplicate = append(all[i].Duplicate, all[j].Name)
+				all[i].Duplicate = append(all[i].Duplicate, DupRef{all[j].ID, all[j].Name, all[j].Guest})
 			}
 		}
 	}
@@ -528,4 +536,71 @@ FROM users u WHERE u.is_admin = 0 ORDER BY u.id DESC LIMIT 5000`)
 		slices.SortStableFunc(list, func(x, y Customer) int { return strings.Compare(phoneKey(x.Phone), phoneKey(y.Phone)) })
 	}
 	a.render(w, r, "admin_users.html", map[string]any{"Users": list, "Tab": tab, "Tabs": tabs, "Q": r.URL.Query().Get("q")})
+}
+
+// adminMergeCustomer moves every booking of a guest account ({id}) into another
+// account with the same phone number (form value "into"), then removes the
+// now-empty guest account. Only an admin can do it, one pair at a time, after
+// checking it is the same person: phone numbers aren't verified, so the site
+// never does this by itself. Nothing is deleted except the empty guest login;
+// the log line records the moved bookings so the merge could be undone.
+func (a *App) adminMergeCustomer(w http.ResponseWriter, r *http.Request) {
+	from, into := pathID(r), int64(formInt(r, "into"))
+	type acct struct {
+		name, email, phone string
+		admin, lead        bool
+	}
+	load := func(id int64) (acct, error) {
+		var c acct
+		err := a.db.QueryRow(`SELECT u.name, u.email, u.phone, u.is_admin, EXISTS (SELECT 1 FROM leads l WHERE l.user_id = u.id)
+FROM users u WHERE u.id = ?`, id).Scan(&c.name, &c.email, &c.phone, &c.admin, &c.lead)
+		return c, err
+	}
+	src, err1 := load(from)
+	dst, err2 := load(into)
+	if err1 != nil || err2 != nil || from == into || src.admin || dst.admin || src.lead ||
+		!strings.HasPrefix(src.email, "guest-") || phoneKey(src.phone) == "" || phoneKey(src.phone) != phoneKey(dst.phone) {
+		redirect(w, r, "/admin/users?show=duplicates&err=cannot_merge")
+		return
+	}
+
+	tx, err := a.db.Begin()
+	if err != nil {
+		a.serverError(w, err)
+		return
+	}
+	defer tx.Rollback()
+	rows, err := tx.Query(`SELECT id FROM bookings WHERE user_id = ? ORDER BY id`, from)
+	if err != nil {
+		a.serverError(w, err)
+		return
+	}
+	var moved []string
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			a.serverError(w, err)
+			return
+		}
+		moved = append(moved, fmt.Sprint(id))
+	}
+	rows.Close()
+	if _, err := tx.Exec(`UPDATE bookings SET user_id = ? WHERE user_id = ?`, into, from); err != nil {
+		a.serverError(w, err)
+		return
+	}
+	// Sessions go with the account (ON DELETE CASCADE). With foreign keys on, this
+	// fails, and the whole merge is rolled back, if anything still points at it.
+	if _, err := tx.Exec(`DELETE FROM users WHERE id = ?`, from); err != nil {
+		a.serverError(w, err)
+		return
+	}
+	if err := tx.Commit(); err != nil {
+		a.serverError(w, err)
+		return
+	}
+	log.Printf("customers merged by admin %d: guest user %d (%q, %s, %s) into user %d (%q); bookings moved: [%s]",
+		currentUser(r).ID, from, src.name, src.phone, src.email, into, dst.name, strings.Join(moved, ", "))
+	redirect(w, r, "/admin/users?show=duplicates&msg=customers_merged")
 }

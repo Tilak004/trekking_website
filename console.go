@@ -93,6 +93,7 @@ func (a *App) adminRoutes() http.Handler {
 	mux.HandleFunc("POST /admin/leads/{id}/status", adm(a.adminSetLeadStatus))
 	mux.HandleFunc("POST /admin/leads/{id}/assign", adm(a.adminAssignLead))
 	mux.HandleFunc("GET /admin/users", adm(a.adminUsers))
+	mux.HandleFunc("POST /admin/users/{id}/merge", adm(a.adminMergeCustomer))
 	return a.spa(a.withUser(mux))
 }
 

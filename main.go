@@ -180,6 +180,7 @@ var flashMessages = map[string]string{
 	"event_saved":       "Event updated.",
 	"event_published":   "Event published. Trekkers can now book it.",
 	"event_unpublished": "Event moved back to drafts. Trekkers can no longer see it.",
+	"customers_merged":  "Accounts merged. The guest's bookings now sit under the other account.",
 }
 
 var flashErrors = map[string]string{
@@ -205,6 +206,7 @@ var flashErrors = map[string]string{
 	"bad_trek":           "Please pick a trek from the list.",
 	"dup_date":           "You have already proposed that trek on that date.",
 	"event_has_bookings": "This event has active registrations, so it can't go back to draft. Cancel or reject them first.",
+	"cannot_merge":       "Those accounts can't be merged. Only a guest account can be merged, into another account with the same phone number.",
 }
 
 func (a *App) render(w http.ResponseWriter, r *http.Request, page string, data map[string]any) {

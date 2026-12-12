@@ -2,7 +2,23 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PageState } from '../../components/common.jsx';
 import { usePage, useTitle } from '../../lib/usePage.js';
+import { useSubmit } from '../../lib/useSubmit.js';
 import { fmtDateTime, whatsappTo } from '../../lib/util.js';
+
+// MergeButton moves a guest account's bookings into another account with the
+// same phone number. Only for guest rows; the admin confirms it's one person.
+function MergeButton({ from, into }) {
+  const { submit, busy } = useSubmit();
+  const msg = `Merge "${from.Name}" (guest, ${from.Bookings} booking${from.Bookings === 1 ? '' : 's'}) into "${into.Name}"${into.Guest ? ' (guest)' : ''}?\n\n`
+    + `Check first that it's the same person (for example, message them on WhatsApp).\n\n`
+    + `The bookings move to "${into.Name}" and stay exactly as they are. The empty guest login is removed.`;
+  return (
+    <form onSubmit={submit(`/admin/users/${from.ID}/merge`, { confirm: msg })} className="merge-form">
+      <input type="hidden" name="into" value={into.ID} />
+      <button className="btn small ghost" disabled={busy}>Merge into {into.Name}</button>
+    </form>
+  );
+}
 
 // Everyone who has an account: trekkers who signed up with an email, and
 // guests who booked with just a name and phone (the site made them an account).
@@ -48,7 +64,8 @@ export default function Users() {
 
       {d.Tab === 'duplicates' && (
         <p className="muted small">These accounts share a phone number, usually because someone booked as a guest and later signed up with their email.
-          Their bookings are kept under each account separately. Nothing here is merged automatically.</p>
+          Phone numbers aren't verified, so nothing is merged automatically: once you've checked it's the same person, press
+          "Merge" on the guest row to move its bookings into the other account.</p>
       )}
       {d.Tab === 'repeat' && <p className="muted small">Trekkers with two or more approved or completed bookings.</p>}
 
@@ -62,7 +79,8 @@ export default function Users() {
                   <strong>{u.Name}</strong>
                   {u.Duplicate && u.Duplicate.length > 0 && (
                     <><br /><span className="status pending" title="Another account has the same phone number">Possible duplicate</span>
-                      <span className="muted small"> same phone as {u.Duplicate.join(', ')}</span></>
+                      <span className="muted small"> same phone as {u.Duplicate.map((x) => x.Name).join(', ')}</span>
+                      {u.Guest && u.Duplicate.map((x) => <MergeButton key={x.ID} from={u} into={x} />)}</>
                   )}
                 </td>
                 <td>{u.Phone ? <><a href={`tel:${u.Phone}`}>{u.Phone}</a><br /><a className="small" href={whatsappTo(u.Phone, '')} target="_blank" rel="noopener noreferrer">WhatsApp</a></> : <span className="muted">–</span>}</td>

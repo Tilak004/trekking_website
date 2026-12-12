@@ -239,9 +239,11 @@ export function Pay() {
             <p className="eyebrow">Booking #{k.ID}</p>
             <h1>Payment received ✓</h1>
             <p className="muted">Thanks {firstWord(k.UserName)}! Your seat on <strong>{k.TrekName}</strong> ({fmtDate(k.StartDate)}) is confirmed. See you on the trail.</p>
+            <p className="small">{summary}{k.Pickup ? <><br />Pickup: {k.Pickup}</> : null}</p>
             {k.GroupLink && (
               <a className="btn big block" href={k.GroupLink} target="_blank" rel="noopener noreferrer">Join the {k.TrekName} WhatsApp group</a>
             )}
+            <p className="small muted">This page is your booking. Save or bookmark it: the link opens on any phone, no login needed. We've also sent it to you on WhatsApp.</p>
           </>
         ) : (
           <>

@@ -150,6 +150,11 @@ func (k Booking) ConfirmWA() string {
 	if k.Pickup != "" {
 		lines = append(lines, "Pickup: "+k.Pickup)
 	}
+	// The booking's private page: works on any phone without logging in, so
+	// guests can always find their booking again.
+	if k.PayToken != "" {
+		lines = append(lines, "", "Your booking (save this link, it opens on any phone):", publicURL()+k.PayPath())
+	}
 	if k.WhatsAppGroup != "" {
 		lines = append(lines, "", fmt.Sprintf("Please join the %s WhatsApp group for pickup details and updates:", k.TrekName), k.WhatsAppGroup,
 			"(We'll approve your request to join shortly.)")
