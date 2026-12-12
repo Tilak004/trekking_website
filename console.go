@@ -491,6 +491,11 @@ func registrationFilter(r *http.Request) (where string, args []any, f map[string
 	if trek > 0 {
 		conds, args = append(conds, "b.trek_id = ?"), append(args, trek)
 	}
+	// ?user= shows one customer's bookings (linked from the Customers page).
+	user := int64(formInt(r, "user"))
+	if user > 0 {
+		conds, args = append(conds, "k.user_id = ?"), append(args, user)
+	}
 	switch {
 	case event > 0:
 		conds, args = append(conds, "b.id = ?"), append(args, event)
@@ -515,7 +520,7 @@ func registrationFilter(r *http.Request) (where string, args []any, f map[string
 	if len(conds) > 0 {
 		where = "WHERE " + strings.Join(conds, " AND ")
 	}
-	return where, args, map[string]any{"Trek": trek, "Event": event, "Status": status, "Scope": scope}
+	return where, args, map[string]any{"Trek": trek, "Event": event, "Status": status, "Scope": scope, "User": user}
 }
 
 func (a *App) consoleRegistrations(w http.ResponseWriter, r *http.Request) {
@@ -564,6 +569,11 @@ func (a *App) consoleRegistrations(w http.ResponseWriter, r *http.Request) {
 	}
 	f["Bookings"], f["Groups"], f["Events"], f["Statuses"], f["People"] = bookings, groups, events, registrationStatuses, people
 	f["ActivePeople"], f["Registrations"], f["Treks"] = activePeople, len(bookings), treks
+	if u, _ := f["User"].(int64); u > 0 {
+		var name string
+		a.db.QueryRow(`SELECT name FROM users WHERE id = ?`, u).Scan(&name)
+		f["UserName"] = name
+	}
 	f["Back"] = r.URL.RequestURI()
 	f["Query"] = r.URL.RawQuery
 	a.render(w, r, "console_registrations.html", f)

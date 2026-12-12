@@ -72,7 +72,7 @@ body.console { background: var(--surface-2); margin: 0; font-size: 1rem; }
 .form-section h3 { margin: 0; font-size: 1rem; }
 .form-section p { margin: 2px 0 0; }
 .c-filters label { display: flex; flex-direction: column; gap: 4px; font: 700 0.84rem var(--font-head); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.c-filters select, .console .form input, .console .form select { font: 500 .95rem var(--font-body); padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; min-width: 190px; }
+.c-filters select, .c-filters input, .console .form input, .console .form select { font: 500 .95rem var(--font-body); padding: 8px 10px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; min-width: 190px; }
 
 .reg-table td, .reg-table th { white-space: normal; }
 .console .actions { display: flex; flex-wrap: wrap; gap: 6px; }

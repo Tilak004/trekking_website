@@ -40,7 +40,7 @@ export default function Shell({ children }) {
           <span className="c-sep">Manage</span>
           <Nav to="/admin/treks">Treks</Nav>
           <Nav to="/admin/leads">Trek leads</Nav>
-          <Nav to="/admin/users">Users</Nav>
+          <Nav to="/admin/users">Customers</Nav>
         </nav>
         <div className="c-foot">
           <span>{s.User.Name}</span>

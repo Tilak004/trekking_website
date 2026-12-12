@@ -385,26 +385,147 @@ city = ?, certifications = ?, verified = ? WHERE id = ?`,
 
 // ---- users ----
 
+// Customer is one row of the admin Customers page: a trekker's account, with
+// what they have booked. Guests booked with just a name and phone; the site
+// made them a placeholder account (see guestUser).
+type Customer struct {
+	User
+	Guest     bool
+	Confirmed int     // bookings approved or done (not waiting, cancelled or rejected)
+	Duplicate []string // names of other accounts with the same phone number
+}
+
+var customerTabs = []struct {
+	Key, Label string
+	Count      int
+}{
+	{"all", "All", 0},
+	{"signedup", "Signed up", 0},
+	{"guests", "Guests", 0},
+	{"never", "Never booked", 0},
+	{"repeat", "Repeat trekkers", 0},
+	{"duplicates", "Possible duplicates", 0},
+}
+
+func (c Customer) in(tab string) bool {
+	switch tab {
+	case "signedup":
+		return !c.Guest
+	case "guests":
+		return c.Guest
+	case "never":
+		return c.Bookings == 0
+	case "repeat":
+		return c.Confirmed >= 2
+	case "duplicates":
+		return len(c.Duplicate) > 0
+	}
+	return true
+}
+
+func digitsOf(s string) string {
+	return strings.Map(func(c rune) rune {
+		if c >= '0' && c <= '9' {
+			return c
+		}
+		return -1
+	}, s)
+}
+
+// phoneKey reduces a phone number to its last 10 digits, so "+91 98450 12345"
+// and "098450-12345" match.
+func phoneKey(p string) string {
+	d := digitsOf(p)
+	if len(d) > 10 {
+		d = d[len(d)-10:]
+	}
+	if len(d) < 10 {
+		return ""
+	}
+	return d
+}
+
+// adminUsers lists customers. ?show= picks a tab and ?q= searches name, phone
+// and email. Read-only: it never changes or merges accounts.
 func (a *App) adminUsers(w http.ResponseWriter, r *http.Request) {
-	rows, err := a.db.Query(`SELECT u.id, u.name, u.email, u.phone, u.is_admin, u.created_at,
-(SELECT COUNT(*) FROM bookings k WHERE k.user_id = u.id) FROM users u WHERE u.is_admin = 0 ORDER BY u.id DESC LIMIT 1000`)
+	rows, err := a.db.Query(`SELECT u.id, u.name, u.email, u.phone, u.created_at,
+(SELECT COUNT(*) FROM bookings k WHERE k.user_id = u.id),
+(SELECT COUNT(*) FROM bookings k WHERE k.user_id = u.id AND k.status IN (` + confirmedStatuses + `))
+FROM users u WHERE u.is_admin = 0 ORDER BY u.id DESC LIMIT 5000`)
 	if err != nil {
 		a.serverError(w, err)
 		return
 	}
 	defer rows.Close()
-	var users []User
+	var all []Customer
+	byPhone := map[string][]int{} // phone → positions in all
 	for rows.Next() {
-		var u User
-		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.Phone, &u.IsAdmin, &u.CreatedAt, &u.Bookings); err != nil {
+		var c Customer
+		if err := rows.Scan(&c.ID, &c.Name, &c.Email, &c.Phone, &c.CreatedAt, &c.Bookings, &c.Confirmed); err != nil {
 			a.serverError(w, err)
 			return
 		}
-		users = append(users, u)
+		c.Guest = strings.HasPrefix(c.Email, "guest-")
+		if c.Guest {
+			c.Email = "" // placeholder address, not a real one
+		}
+		if k := phoneKey(c.Phone); k != "" {
+			byPhone[k] = append(byPhone[k], len(all))
+		}
+		all = append(all, c)
 	}
 	if err := rows.Err(); err != nil {
 		a.serverError(w, err)
 		return
 	}
-	a.render(w, r, "admin_users.html", map[string]any{"Users": users})
+	for i := range all {
+		for _, j := range byPhone[phoneKey(all[i].Phone)] {
+			if j != i {
+				all[i].Duplicate = append(all[i].Duplicate, all[j].Name)
+			}
+		}
+	}
+
+	// Search: name or email contains the text, or the phone contains the digits
+	// typed (ignoring spaces and a +91 / 0 prefix, so "98450 12345" works).
+	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	qDigits := digitsOf(q)
+	if k := phoneKey(q); k != "" {
+		qDigits = k
+	}
+	matches := func(c Customer) bool {
+		if q == "" || strings.Contains(strings.ToLower(c.Name), q) || strings.Contains(strings.ToLower(c.Email), q) {
+			return true
+		}
+		return len(qDigits) >= 3 && strings.Contains(digitsOf(c.Phone), qDigits)
+	}
+
+	tab := r.URL.Query().Get("show")
+	tabs := slices.Clone(customerTabs)
+	found := false
+	for _, t := range tabs {
+		found = found || t.Key == tab
+	}
+	if !found {
+		tab = "all"
+	}
+	var list []Customer
+	for _, c := range all {
+		if !matches(c) {
+			continue
+		}
+		for i := range tabs {
+			if c.in(tabs[i].Key) {
+				tabs[i].Count++
+			}
+		}
+		if c.in(tab) {
+			list = append(list, c)
+		}
+	}
+	// Duplicates sit next to each other, so the pair is easy to compare.
+	if tab == "duplicates" {
+		slices.SortStableFunc(list, func(x, y Customer) int { return strings.Compare(phoneKey(x.Phone), phoneKey(y.Phone)) })
+	}
+	a.render(w, r, "admin_users.html", map[string]any{"Users": list, "Tab": tab, "Tabs": tabs, "Q": r.URL.Query().Get("q")})
 }

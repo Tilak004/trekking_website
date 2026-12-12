@@ -68,6 +68,10 @@ export default function Registrations() {
         {filtered && <Link className="small c-filters-reset" to="/admin/registrations">Reset filters</Link>}
       </div>
 
+      {d.User ? (
+        <p className="flash">Showing only the bookings of <b>{d.UserName || `customer #${d.User}`}</b>.{' '}
+          <Link to="/admin/registrations">Show everyone</Link> · <Link to="/admin/users">Back to customers</Link></p>
+      ) : null}
       <p className="c-summary">
         Showing <b>{d.Registrations} {d.Registrations === 1 ? 'registration' : 'registrations'}</b> ({d.People} {d.People === 1 ? 'person' : 'people'})
         {' · '}{trek ? trek.Name : 'all treks'}
