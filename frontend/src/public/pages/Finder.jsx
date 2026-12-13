@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { inr, photoURL } from '../../lib/util.js';
+import { WasPrice } from '../../components/common.jsx';
 
 // Trek finder: a few quick questions, and the trek grid re-sorts live.
 
@@ -62,7 +63,7 @@ function FinderCard({ t, badge }) {
         {!t.photo && <Mountains />}
         <span className="tag diff">{t.difficulty}</span>
         {t.trail === 'closed' ? <span className="tag open closed">Trail closed</span> : open ? <span className="tag open">Booking open</span> : t.status === 'sold_out' && <span className="tag open sold">Sold out</span>}
-        {open && t.price > 0 && <span className="card-price">₹{inr(t.price)}</span>}
+        {open && t.price > 0 && <span className="card-price"><WasPrice was={t.was} price={t.price} />₹{inr(t.price)}</span>}
         {badge && <span className="tag match">{badge}</span>}
       </div>
       <div className="card-body">

@@ -43,6 +43,13 @@ const Mountains = () => (
   </svg>
 );
 
+// WasPrice is the struck-through original price shown before the real one
+// ("₹1,499 ₹1,099"). Nothing when there is no higher original price.
+export function WasPrice({ was, price }) {
+  if (!was || was <= price) return null;
+  return <><s className="was-price" aria-label={`was ₹${inr(was)}`}>₹{inr(was)}</s>{' '}</>;
+}
+
 // A trek card from the full Trek record (the server's "trekcard" template).
 export function TrekCard({ t }) {
   return (
@@ -51,7 +58,7 @@ export function TrekCard({ t }) {
         {!t.Photo && <Mountains />}
         <span className="tag diff">{t.Difficulty}</span>
         {t.TrailStatus === 'closed' ? <span className="tag open closed">Trail closed</span> : t.NextBatch && <span className="tag open">Booking open</span>}
-        {t.NextBatch && <span className="card-price">₹{inr(t.Price)}</span>}
+        {t.NextBatch && <span className="card-price"><WasPrice was={t.OriginalPrice} price={t.Price} />₹{inr(t.Price)}</span>}
       </div>
       <div className="card-body">
         <p className="eyebrow">{t.Region}</p>

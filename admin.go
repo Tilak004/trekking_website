@@ -127,6 +127,7 @@ func (a *App) adminSaveTrek(w http.ResponseWriter, r *http.Request) {
 		MaxAltitude:   formInt(r, "max_altitude"),
 		Difficulty:    trimTo(r.FormValue("difficulty"), 40),
 		Price:         formInt(r, "price"),
+		OriginalPrice: formInt(r, "original_price"),
 		Summary:       trimTo(r.FormValue("summary"), 300),
 		Description:   trimTo(r.FormValue("description"), 10000),
 		PickupPoints:  strings.Join(splitLines(r.FormValue("pickup_points")), "\n"),
@@ -149,6 +150,10 @@ func (a *App) adminSaveTrek(w http.ResponseWriter, r *http.Request) {
 	if t.Slug == "" {
 		t.Slug = slugify(t.Name)
 	}
+	// A "was" price only makes sense above the real price; otherwise show none.
+	if t.OriginalPrice <= t.Price {
+		t.OriginalPrice = 0
+	}
 	if t.Active && t.Price <= 0 {
 		a.renderTrekForm(w, r, t, nil, "Set the price per person before making the trek visible to trekkers.")
 		return
@@ -159,13 +164,13 @@ func (a *App) adminSaveTrek(w http.ResponseWriter, r *http.Request) {
 	}
 	args := []any{t.Slug, t.Name, t.Region, t.Duration, t.DistanceKm, t.MaxAltitude, t.Difficulty, t.Price,
 		t.Summary, t.Description, t.PickupPoints, t.Photo, t.Active,
-		t.BestSeason, t.Itinerary, t.Inclusions, t.Exclusions, t.ThingsToCarry, t.FAQs, t.Lat, t.Lng, t.Tags, t.Elevation}
+		t.BestSeason, t.Itinerary, t.Inclusions, t.Exclusions, t.ThingsToCarry, t.FAQs, t.Lat, t.Lng, t.Tags, t.Elevation, t.OriginalPrice}
 	var err error
 	if t.ID == 0 {
 		var res sql.Result
 		res, err = a.db.Exec(`INSERT INTO treks (slug, name, region, duration, distance_km, max_altitude, difficulty, price,
-summary, description, pickup_points, photo, active, best_season, itinerary, inclusions, exclusions, things_to_carry, faqs, lat, lng, tags, elevation)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
+summary, description, pickup_points, photo, active, best_season, itinerary, inclusions, exclusions, things_to_carry, faqs, lat, lng, tags, elevation, original_price)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
 		if err == nil {
 			t.ID, _ = res.LastInsertId()
 		}
@@ -173,7 +178,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, a
 		_, err = a.db.Exec(`UPDATE treks SET slug = ?, name = ?, region = ?, duration = ?, distance_km = ?, max_altitude = ?,
 difficulty = ?, price = ?, summary = ?, description = ?, pickup_points = ?, photo = ?, active = ?,
 best_season = ?, itinerary = ?, inclusions = ?, exclusions = ?, things_to_carry = ?, faqs = ?,
-lat = ?, lng = ?, tags = ?, elevation = ? WHERE id = ?`, append(args, t.ID)...)
+lat = ?, lng = ?, tags = ?, elevation = ?, original_price = ? WHERE id = ?`, append(args, t.ID)...)
 	}
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE") {

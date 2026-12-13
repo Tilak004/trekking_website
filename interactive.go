@@ -91,6 +91,7 @@ type FinderTrek struct {
 	Altitude   int       `json:"altitude"`
 	Photo      string    `json:"photo"`
 	Price      int       `json:"price"` // 0 when no dates are open
+	Was        int       `json:"was"`   // original price shown struck through, 0 = none
 	Next       string    `json:"next"`
 	Tags       []string  `json:"tags"`
 	Lat        float64   `json:"-"` // kept private: exact trailheads are not published
@@ -112,6 +113,9 @@ func finderTrek(t Trek) FinderTrek {
 	}
 	if t.NextBatch != "" {
 		f.Price, f.Next = t.Price, formatDate(t.NextBatch)
+		if t.OriginalPrice > t.Price {
+			f.Was = t.OriginalPrice
+		}
 	}
 	// A trek with no published dates reads as opening soon too.
 	f.Status = t.Phase()

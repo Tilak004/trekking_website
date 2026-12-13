@@ -177,7 +177,10 @@ export function TrekForm() {
               {d.Difficulties.map((x) => <option key={x}>{x}</option>)}
             </select>
           </label>
-          <label>Price per person (₹) <Vis to="public" /> <input type="number" name="price" defaultValue={t.Price} min="0" required /></label>
+          <label>Price per person (₹) <Vis to="public" /> <input type="number" name="price" defaultValue={t.Price} min="0" required />
+            <span className="hint">What trekkers pay.</span></label>
+          <label>Original price (₹, optional) <Vis to="public" /> <input type="number" name="original_price" defaultValue={t.OriginalPrice || ''} min="0" placeholder="e.g. 1499" />
+            <span className="hint">Shown struck through before the price, like <s>₹1,499</s> ₹1,099. Leave empty for no discount.</span></label>
         </div>
         <label>Short summary <Vis to="public" /> <input name="summary" defaultValue={t.Summary} maxLength={300} /><span className="hint">One or two lines on the trek cards and under the trek name.</span></label>
         <label>Full description <Vis to="public" /> <textarea name="description" rows="8" defaultValue={t.Description} /></label>

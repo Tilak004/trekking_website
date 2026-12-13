@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import Icon from '../../components/Icon.jsx';
-import { PageState, Reviews } from '../../components/common.jsx';
+import { PageState, Reviews, WasPrice } from '../../components/common.jsx';
 import PhotoGrid from '../../components/PhotoGrid.jsx';
 import { track } from '../../lib/analytics.js';
 import { usePage, useTitle } from '../../lib/usePage.js';
@@ -265,7 +265,7 @@ export default function Trek() {
                     {' '}The trail is closed right now{t.TrailNote ? ` (${t.TrailNote})` : ''}. We'll confirm your date only if it reopens.
                   </div>
                 )}
-                {t.Price > 0 && <p className="bp-price">₹{inr(t.Price)} <span className="bp-badge">per person</span></p>}
+                {t.Price > 0 && <p className="bp-price"><WasPrice was={t.OriginalPrice} price={t.Price} />₹{inr(t.Price)} <span className="bp-badge">per person</span></p>}
                 {existing ? (
                   <>
                     <p>You already have a <span className={`status ${existing.Status}`}>{existing.Status}</span> booking for {fmtDate(existing.StartDate)}.</p>

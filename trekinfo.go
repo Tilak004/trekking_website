@@ -45,6 +45,13 @@ func migrateBookingFAQ(db *sql.DB) {
 	db.Exec(`UPDATE settings SET value = replace(value, ?, ?) WHERE key = 'default_faqs' AND instr(value, ?) > 0`, oldPayFAQ, bookingFAQ, oldPayFAQ)
 }
 
+// migrateOriginalPrice adds the trek's "was" price, shown struck through next to
+// the real price (e.g. ₹1,499 → ₹1,099). A new column, 0 for every existing
+// trek, so nothing changes until an admin sets it. Trekkers always pay Price.
+func migrateOriginalPrice(db *sql.DB) {
+	db.Exec(`ALTER TABLE treks ADD COLUMN original_price INTEGER NOT NULL DEFAULT 0`)
+}
+
 func migrateTrailStatus(db *sql.DB) {
 	db.Exec(`ALTER TABLE treks ADD COLUMN trail_status TEXT NOT NULL DEFAULT ''`)
 	db.Exec(`ALTER TABLE treks ADD COLUMN trail_note TEXT NOT NULL DEFAULT ''`)
