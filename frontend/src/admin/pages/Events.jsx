@@ -16,6 +16,31 @@ function PostButton({ path, fields, className, children, confirm }) {
   );
 }
 
+// AlbumPanel attaches a Google Drive folder of photos and videos to the event. Once the
+// date has passed, the folder shows on the public Gallery under "Completed treks".
+function AlbumPanel({ e, album }) {
+  const { submit, busy } = useSubmit();
+  const a = album || {};
+  return (
+    <section className="panel">
+      <h2>Photos &amp; videos <Vis to="public" /></h2>
+      <p className="muted small">Paste the link of the Google Drive folder with this trek's photos and videos. After the trek date
+        {e.Past ? ' (already passed)' : ''}, it appears on the site under <b>Gallery → Completed treks</b>, read straight from Drive.
+        Add or remove files in Drive any time; the site follows within about 10 minutes.</p>
+      <form key={a.Link || 'none'} onSubmit={submit(`/admin/events/${e.ID}/album`)} className="form">
+        <label>Google Drive folder link
+          <input name="folder" defaultValue={a.Link || ''} placeholder="https://drive.google.com/drive/folders/…" />
+          <span className="hint">In Drive, right-click the folder → Share → General access → <b>Anyone with the link</b> (Viewer), then copy the link. Leave empty and save to remove it.</span>
+        </label>
+        {a.Link && !a.Error && <p className="small">Found <b>{a.Photos}</b> photo{a.Photos === 1 ? '' : 's'} and <b>{a.Videos}</b> video{a.Videos === 1 ? '' : 's'} in the folder.
+          {!e.IsLive ? ' (Shows on the site once this event is published and its date has passed.)' : !e.Past ? ' (Shows on the site once the date has passed.)' : ''}</p>}
+        {a.Error && <div className="flash err">{a.Error}</div>}
+        <div className="row-btns"><button className="btn" disabled={busy}>Save folder</button></div>
+      </form>
+    </section>
+  );
+}
+
 // CancelEvent cancels a date from our side (too few trekkers, weather, closure):
 // it comes off the website and every registration gets a full refund.
 function CancelEvent({ e }) {
@@ -213,6 +238,7 @@ export function EventPage() {
 
       {!isNew && (
         <>
+          <AlbumPanel e={e} album={d.Album} />
           <section className="c-block">
             <div className="c-head">
               <h2>Registrations</h2>

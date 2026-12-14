@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -133,6 +134,13 @@ func (a *App) shellMeta(r *http.Request) (title, desc, image string, found bool)
 		if t.Photo != "" {
 			image = "/photos/" + t.Photo
 		}
+	case strings.HasPrefix(p, "/gallery/completed/"):
+		id, _ := strconv.ParseInt(strings.TrimPrefix(p, "/gallery/completed/"), 10, 64)
+		list, err := a.completedTreks(` AND b.id = ?`, id)
+		if err != nil || len(list) == 0 {
+			return "Album not found · " + site.Name, desc, image, false
+		}
+		title, desc = list[0].Name+" photos · "+site.Name, "Photos and videos from our "+list[0].Name+" trek."
 	case strings.HasPrefix(p, "/leads/"):
 		l, err := a.leadWhere(`l.slug = ? AND l.active = 1 AND l.status = 'approved'`, strings.TrimPrefix(p, "/leads/"))
 		if err != nil {

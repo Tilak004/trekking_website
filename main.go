@@ -128,6 +128,8 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("GET /contact", a.staticPage("contact.html"))
 	mux.HandleFunc("POST /contact", a.contactEnquire)
 	mux.HandleFunc("GET /gallery", a.galleryPage)
+	mux.HandleFunc("GET /gallery/completed", a.galleryCompleted)
+	mux.HandleFunc("GET /gallery/completed/{id}", a.galleryAlbum)
 	mux.HandleFunc("GET /terms", a.staticPage("terms.html"))
 	mux.HandleFunc("GET /privacy", a.staticPage("privacy.html"))
 	mux.HandleFunc("GET /cancellation-policy", a.staticPage("cancellation.html"))
@@ -181,10 +183,13 @@ var flashMessages = map[string]string{
 	"event_published":   "Event published. Trekkers can now book it.",
 	"event_unpublished": "Event moved back to drafts. Trekkers can no longer see it.",
 	"customers_merged":  "Accounts merged. The guest's bookings now sit under the other account.",
+	"album_saved":       "Photos & videos folder saved. It shows under Gallery → Completed treks once the event date has passed.",
+	"album_removed":     "Photos & videos folder removed from this event.",
 }
 
 var flashErrors = map[string]string{
 	"full":               "Not enough seats left in that batch.",
+	"bad_album":          "That doesn't look like a Google Drive folder link. Open the folder in Drive, copy the address from the browser, and paste it here.",
 	"bad_batch":          "That batch is not available.",
 	"not_open":           "Bookings for that date haven't opened yet.",
 	"already_booked":     "You already have an active booking for this trek.",

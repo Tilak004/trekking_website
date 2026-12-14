@@ -308,6 +308,7 @@ func openDB(path string) (*sql.DB, error) {
 	migrateEventCancel(db)
 	migrateHolds(db)
 	migratePhases(db)
+	migrateAlbums(db)
 	removeSampleEvents(db)
 	if err := migrateInteractive(db); err != nil {
 		return nil, fmt.Errorf("migrate interactive: %w", err)

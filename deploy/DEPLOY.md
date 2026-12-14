@@ -197,3 +197,23 @@ sudo systemctl restart beyond-public beyond-admin
 ## Costs
 
 Oracle's Always Free server, storage and traffic allowance: free. HTTPS certificates (Let's Encrypt via Caddy): free. The only recurring cost is the domain's yearly renewal.
+
+## Completed treks (photos and videos from Google Drive)
+
+The public Gallery has a "Completed treks" tab. Each past event can have a Google Drive folder attached
+(admin console > Events > the event > "Photos & videos"). The site lists that folder straight from Drive:
+nothing is copied to the server, and files added to the folder show up within about 10 minutes.
+
+One-time setup:
+
+1. Google Cloud Console (console.cloud.google.com) with the Beyond Expeditions account: create a project,
+   enable the **Google Drive API**, then APIs & Services > Credentials > **Create credentials > API key**.
+2. Restrict the key: API restrictions = Google Drive API only; application restriction = IP addresses,
+   this server's public IP.
+3. On the server: `sudo nano /etc/beyond/beyond.env`, add `GOOGLE_DRIVE_API_KEY=<the key>`, then
+   `sudo systemctl restart beyond-public beyond-admin`.
+4. Share each trek folder in Drive as **Anyone with the link: Viewer**, and paste its link on the event.
+
+An event appears on the tab once it is published, its date has passed, and the folder holds at least one
+photo or video. Subfolders are not read; put the files directly in the folder. Videos play in Google's own
+player, so very large videos may take a moment to process on Google's side first.

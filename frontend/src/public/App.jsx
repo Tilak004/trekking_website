@@ -8,6 +8,8 @@ import { Leads, LeadProfile } from './pages/Leads.jsx';
 import LeadApply from './pages/LeadApply.jsx';
 import LeadDashboard from './pages/LeadDashboard.jsx';
 import Gallery from './pages/Gallery.jsx';
+import CompletedTreks from './pages/CompletedTreks.jsx';
+import CompletedAlbum from './pages/CompletedAlbum.jsx';
 import { About, Contact, Terms, Privacy, Cancellation } from './pages/Static.jsx';
 import { Login, Signup } from './pages/Auth.jsx';
 import { My, BookingSent, Pay } from './pages/Bookings.jsx';
@@ -37,6 +39,8 @@ export default function App() {
         <Route path="/lead-with-us" element={<LeadApply />} />
         <Route path="/lead" element={<LeadDashboard />} />
         <Route path="/gallery" element={<Gallery />} />
+        <Route path="/gallery/completed" element={<CompletedTreks />} />
+        <Route path="/gallery/completed/:id" element={<CompletedAlbum />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/terms" element={<Terms />} />

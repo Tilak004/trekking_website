@@ -78,7 +78,7 @@ export default function Layout({ children }) {
             <Link to="/" className={on(pathname === '/')}>Home</Link>
             <Link to="/#treks" className={on(pathname.startsWith('/treks'))}>Treks</Link>
             <Link to="/leads" className={on(pathname.startsWith('/leads') || pathname === '/lead-with-us')}>Trek Leads</Link>
-            <Link to="/gallery" className={on(pathname === '/gallery')}>Gallery</Link>
+            <Link to="/gallery" className={on(pathname === '/gallery' || pathname.startsWith('/gallery/'))}>Gallery</Link>
             <Link to="/about" className={on(pathname === '/about')}>About</Link>
             <Link to="/contact" className={on(pathname === '/contact')}>Contact</Link>
           </nav>

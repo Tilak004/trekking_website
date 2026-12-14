@@ -52,6 +52,7 @@ func (a *App) adminRoutes() http.Handler {
 	mux.HandleFunc("GET /admin/events/{id}", adm(a.consoleEvent))
 	mux.HandleFunc("POST /admin/events/{id}", adm(a.consoleSaveEvent))
 	mux.HandleFunc("POST /admin/events/{id}/status", adm(a.consoleEventStatus))
+	mux.HandleFunc("POST /admin/events/{id}/album", adm(a.consoleSetAlbum))
 	mux.HandleFunc("POST /admin/events/{id}/cancel", adm(a.consoleCancelEvent))
 	mux.HandleFunc("POST /admin/events/{id}/delete", adm(a.consoleDeleteEvent))
 	mux.HandleFunc("POST /admin/batches/{id}/review", adm(a.adminReviewBatch))
@@ -299,6 +300,7 @@ func (a *App) renderEvent(w http.ResponseWriter, r *http.Request, e Event, errMs
 			a.serverError(w, err)
 			return
 		}
+		data["Album"] = a.albumInfo(e.ID)
 	}
 	if errMsg != "" {
 		data["Err"] = errMsg

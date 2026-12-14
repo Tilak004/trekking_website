@@ -1958,3 +1958,11 @@ html[data-theme~="sage"] .site-footer .footer-grid > div > a, html[data-theme~="
 .teaser-card .card-img { display: flex; align-items: flex-start; justify-content: center; padding-top: 14%; }
 .teaser-mark { position: relative; z-index: 1; font-size: clamp(4rem, 12vw, 7rem); font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.45); }
 .teaser-card .card-book { align-self: flex-start; margin-top: 10px; }
+
+/* Gallery: completed treks, photos and videos read from Google Drive */
+.page-head + .tabs { margin-top: 4px; }
+.drive-grid a { position: relative; }
+.play-badge { position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); color: #fff; font-size: 1.2rem; padding-left: 4px; pointer-events: none; }
+.drive-grid a:hover .play-badge { background: var(--sun); color: var(--on-sun); }
+.lightbox .lb-video { width: min(100%, 1100px); aspect-ratio: 16 / 9; max-height: 100%; border: 0; border-radius: 8px; background: #000; }
+.back { margin: 0 0 6px; }
