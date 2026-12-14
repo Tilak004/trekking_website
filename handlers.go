@@ -32,16 +32,19 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	public, teased := splitTeased(treks)
+	ran := a.treksAlreadyRun()
 	var upcoming, soon []Trek
 	for _, t := range public {
 		if t.NextBatch != "" {
 			upcoming = append(upcoming, t)
+		} else if t.Upcoming == 0 && ran[t.ID] {
+			continue // already done and nothing scheduled: it lives on the Completed Treks page, not as "Opening soon"
 		} else {
 			soon = append(soon, t)
 		}
 	}
 	minPrice := 0
-	for _, t := range public {
+	for _, t := range append(append([]Trek{}, upcoming...), soon...) {
 		if t.Price > 0 && (minPrice == 0 || t.Price < minPrice) {
 			minPrice = t.Price
 		}

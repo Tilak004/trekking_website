@@ -414,3 +414,20 @@ func (a *App) consoleSaveCompleted(w http.ResponseWriter, r *http.Request) {
 	}
 	redirect(w, r, "/admin/events/%d?msg=completed_added", id)
 }
+
+// treksAlreadyRun is the set of treks with at least one published event whose date has passed.
+func (a *App) treksAlreadyRun() map[int64]bool {
+	out := map[int64]bool{}
+	rows, err := a.db.Query(`SELECT DISTINCT trek_id FROM batches WHERE status = 'live' AND start_date < date('now', '+330 minutes')`)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		if rows.Scan(&id) == nil {
+			out[id] = true
+		}
+	}
+	return out
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -149,5 +150,33 @@ func TestCompletedEventForm(t *testing.T) {
 	db.QueryRow(`SELECT b.status, a.folder_id FROM batches b JOIN event_albums a ON a.batch_id = b.id WHERE b.trek_id = 201`).Scan(&status, &f)
 	if status != "live" || f != "1AbCdEfGhIjKlMnOpQrStUv" {
 		t.Errorf("status %q folder %q", status, f)
+	}
+}
+
+// A trek that has already run and has nothing scheduled leaves the home page; it stays on
+// Completed Treks. Treks never run, or with a date coming, stay listed.
+func TestHomeHidesFinishedTreks(t *testing.T) {
+	db, err := openDB(t.TempDir() + "/t.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	a := &App{db: db, photosDir: t.TempDir()}
+	db.Exec(`INSERT INTO treks (id, slug, name, region, price, active) VALUES
+ (301,'h-done','Finished Betta','X',999,1),(302,'h-new','Never Run Betta','X',1099,1),(303,'h-again','Again Betta','X',1199,1)`)
+	db.Exec(`INSERT INTO batches (trek_id, start_date, seats, status) VALUES
+ (301,'2020-01-01',10,'live'),(302,'2999-01-01',10,'draft'),(303,'2020-01-01',10,'live'),(303,'2999-01-01',10,'live')`)
+	rec := httptest.NewRecorder()
+	a.home(rec, httptest.NewRequest("GET", "/", nil))
+	var d struct{ FinderData []struct{ Slug string } }
+	if err := json.Unmarshal(rec.Body.Bytes(), &d); err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]bool{}
+	for _, f := range d.FinderData {
+		seen[f.Slug] = true
+	}
+	if seen["h-done"] || !seen["h-new"] || !seen["h-again"] {
+		t.Errorf("finished trek listed=%v, never-run listed=%v, rerun listed=%v", seen["h-done"], seen["h-new"], seen["h-again"])
 	}
 }
