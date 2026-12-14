@@ -242,11 +242,11 @@ type eventFilter struct {
 }
 
 var eventFilters = []eventFilter{
-	{Key: "upcoming", Label: "Upcoming", Where: `b.start_date >= date('now') AND b.status IN ('live', 'draft', 'pending')`, Order: `b.start_date, b.id`},
+	{Key: "upcoming", Label: "Upcoming", Where: `b.start_date >= date('now', '+330 minutes') AND b.status IN ('live', 'draft', 'pending')`, Order: `b.start_date, b.id`},
 	{Key: "draft", Label: "Drafts", Where: `b.status = 'draft'`, Order: `b.start_date, b.id`},
 	{Key: "pending", Label: "Proposed by leads", Where: `b.status = 'pending'`, Order: `b.start_date, b.id`},
 	{Key: "cancelled", Label: "Cancelled", Where: `b.status = 'cancelled'`, Order: `b.start_date DESC, b.id DESC`},
-	{Key: "past", Label: "Past", Where: `b.start_date < date('now') AND b.status = 'live'`, Order: `b.start_date DESC, b.id DESC`},
+	{Key: "past", Label: "Past", Where: `b.start_date < date('now', '+330 minutes') AND b.status = 'live'`, Order: `b.start_date DESC, b.id DESC`},
 	{Key: "all", Label: "All", Where: `1 = 1`, Order: `b.start_date DESC, b.id DESC`},
 }
 
@@ -294,7 +294,8 @@ func (a *App) renderEvent(w http.ResponseWriter, r *http.Request, e Event, errMs
 		a.serverError(w, err)
 		return
 	}
-	data := map[string]any{"Event": e, "Treks": treks, "Leads": leads, "Today": today(), "Back": r.URL.Path}
+	data := map[string]any{"Event": e, "Treks": treks, "Leads": leads, "Today": today(), "Back": r.URL.Path,
+		"Completed": e.ID == 0 && r.FormValue("completed") == "1"} // the "add a completed event" form
 	if e.ID != 0 {
 		if data["Bookings"], err = a.queryBookings(`WHERE k.batch_id = ? ORDER BY CASE k.status WHEN 'requested' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, k.id`, e.ID); err != nil {
 			a.serverError(w, err)
@@ -332,6 +333,10 @@ func (a *App) consoleEvent(w http.ResponseWriter, r *http.Request) {
 // "publish" button saves and publishes in one go.
 func (a *App) consoleSaveEvent(w http.ResponseWriter, r *http.Request) {
 	id := pathID(r)
+	if id == 0 && r.FormValue("completed") == "1" {
+		a.consoleSaveCompleted(w, r)
+		return
+	}
 	publish := r.FormValue("action") == "publish"
 	e := Event{ID: id, TrekID: int64(formInt(r, "trek_id")), StartDate: r.FormValue("start_date"),
 		Seats: formInt(r, "seats"), LeadID: int64(formInt(r, "lead_id")), Status: BatchDraft}
@@ -503,7 +508,7 @@ func registrationFilter(r *http.Request) (where string, args []any, f map[string
 	case event > 0:
 		conds, args = append(conds, "b.id = ?"), append(args, event)
 	case scope == "current":
-		conds = append(conds, "b.start_date >= date('now')")
+		conds = append(conds, "b.start_date >= date('now', '+330 minutes')")
 	}
 	// Older links used plain "approved"; treat it like the other plain statuses.
 	if status == StatusApproved {
@@ -535,7 +540,7 @@ func (a *App) consoleRegistrations(w http.ResponseWriter, r *http.Request) {
 	}
 	// The date dropdown: with a trek chosen, every date of that trek (past ones
 	// too); otherwise the upcoming dates (or all dates, when showing past events).
-	evWhere, evArgs := `WHERE b.start_date >= date('now') AND b.status IN ('live', 'cancelled')`, []any{}
+	evWhere, evArgs := `WHERE b.start_date >= date('now', '+330 minutes') AND b.status IN ('live', 'cancelled')`, []any{}
 	if t, _ := f["Trek"].(int64); t > 0 {
 		evWhere, evArgs = `WHERE b.trek_id = ? AND b.status IN ('live', 'cancelled')`, []any{t}
 	} else if f["Scope"] == "all" {
@@ -624,28 +629,28 @@ func (a *App) consoleDashboard(w http.ResponseWriter, r *http.Request) {
 		SeatsTaken, SeatsTotal                                      int
 	}
 	q := func(dest *int, sqlText string) { a.db.QueryRow(sqlText).Scan(dest) }
-	q(&d.Requested, `SELECT COUNT(*) FROM bookings k JOIN batches b ON b.id = k.batch_id WHERE k.status = 'requested' AND b.start_date >= date('now')`)
-	q(&d.Claimed, `SELECT COUNT(*) FROM bookings k JOIN batches b ON b.id = k.batch_id WHERE k.status = 'approved' AND k.utr != '' AND k.paid_at = '' AND b.start_date >= date('now')`)
+	q(&d.Requested, `SELECT COUNT(*) FROM bookings k JOIN batches b ON b.id = k.batch_id WHERE k.status = 'requested' AND b.start_date >= date('now', '+330 minutes')`)
+	q(&d.Claimed, `SELECT COUNT(*) FROM bookings k JOIN batches b ON b.id = k.batch_id WHERE k.status = 'approved' AND k.utr != '' AND k.paid_at = '' AND b.start_date >= date('now', '+330 minutes')`)
 	q(&d.Pending, `SELECT COUNT(*) FROM batches WHERE status = 'pending'`)
 	q(&d.Drafts, `SELECT COUNT(*) FROM batches WHERE status = 'draft'`)
 	q(&d.LeadApps, `SELECT COUNT(*) FROM leads WHERE status = 'pending'`)
 	q(&d.Enquiries, `SELECT COUNT(*) FROM enquiries WHERE replied_at = ''`)
-	q(&d.UpcomingLive, `SELECT COUNT(*) FROM batches WHERE status = 'live' AND start_date >= date('now')`)
+	q(&d.UpcomingLive, `SELECT COUNT(*) FROM batches WHERE status = 'live' AND start_date >= date('now', '+330 minutes')`)
 	q(&d.Collected, `SELECT COALESCE(SUM(paid_amount), 0) FROM bookings WHERE paid_at != ''`)
 	q(&d.ToCollect, `SELECT COALESCE(SUM(k.people * t.price), 0) FROM bookings k JOIN batches b ON b.id = k.batch_id JOIN treks t ON t.id = b.trek_id WHERE k.status IN (`+confirmedStatuses+`) AND k.paid_at = ''`)
 	q(&d.Trekkers, `SELECT COALESCE(SUM(people), 0) FROM bookings WHERE status IN (`+confirmedStatuses+`)`)
 	q(&d.WeekRegs, `SELECT COUNT(*) FROM bookings WHERE created_at >= datetime('now', '-7 days')`)
-	q(&d.SeatsTotal, `SELECT COALESCE(SUM(seats), 0) FROM batches WHERE status = 'live' AND start_date >= date('now')`)
-	q(&d.SeatsTaken, `SELECT COALESCE(SUM(k.people), 0) FROM bookings k JOIN batches b ON b.id = k.batch_id WHERE k.status IN (`+confirmedStatuses+`) AND b.status = 'live' AND b.start_date >= date('now')`)
+	q(&d.SeatsTotal, `SELECT COALESCE(SUM(seats), 0) FROM batches WHERE status = 'live' AND start_date >= date('now', '+330 minutes')`)
+	q(&d.SeatsTaken, `SELECT COALESCE(SUM(k.people), 0) FROM bookings k JOIN batches b ON b.id = k.batch_id WHERE k.status IN (`+confirmedStatuses+`) AND b.status = 'live' AND b.start_date >= date('now', '+330 minutes')`)
 
-	upcoming, err := a.queryEvents(`WHERE b.start_date >= date('now') AND b.status IN ('live', 'draft') ORDER BY b.start_date, b.id LIMIT 6`)
+	upcoming, err := a.queryEvents(`WHERE b.start_date >= date('now', '+330 minutes') AND b.status IN ('live', 'draft') ORDER BY b.start_date, b.id LIMIT 6`)
 	if err != nil {
 		a.serverError(w, err)
 		return
 	}
 	// Payments to verify come first, then older-style requests waiting for approval.
 	waiting, err := a.queryBookings(`WHERE (k.status = 'requested' OR (k.status = 'approved' AND k.utr != '' AND k.paid_at = ''))
-AND b.start_date >= date('now') ORDER BY (k.utr != '') DESC, k.id DESC LIMIT 8`)
+AND b.start_date >= date('now', '+330 minutes') ORDER BY (k.utr != '') DESC, k.id DESC LIMIT 8`)
 	if err != nil {
 		a.serverError(w, err)
 		return

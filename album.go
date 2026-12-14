@@ -281,7 +281,7 @@ type CompletedTrek struct {
 const completedSQL = `
 SELECT b.id, t.name, t.region, b.start_date, t.photo, al.folder_id
 FROM batches b JOIN treks t ON t.id = b.trek_id JOIN event_albums al ON al.batch_id = b.id
-WHERE b.status = 'live' AND b.start_date < date('now') AND t.active = 1
+WHERE b.status = 'live' AND b.start_date < date('now', '+330 minutes') AND t.active = 1
   AND (t.reveal_at = '' OR t.reveal_at <= datetime('now'))`
 
 func (a *App) completedTreks(where string, args ...any) ([]CompletedTrek, error) {
@@ -360,4 +360,57 @@ func (a *App) galleryAlbum(w http.ResponseWriter, r *http.Request) {
 	}
 	c.Photos, c.Videos = countMedia(items)
 	a.render(w, r, "gallery_album.html", map[string]any{"Album": c, "Items": items, "Unavailable": ferr != nil && len(items) == 0})
+}
+
+// consoleSaveCompleted records a trek that already took place (for example one run before this
+// website existed): a published event on a past date, with no booking window, and optionally
+// its Google Drive folder. It then shows under Gallery > Completed treks.
+func (a *App) consoleSaveCompleted(w http.ResponseWriter, r *http.Request) {
+	e := Event{TrekID: int64(formInt(r, "trek_id")), StartDate: r.FormValue("start_date"),
+		LeadID: int64(formInt(r, "lead_id")), Seats: 1, Status: BatchLive}
+	if _, err := time.Parse("2006-01-02", e.StartDate); err != nil {
+		a.renderEvent(w, r, e, "Please pick the date the trek took place.")
+		return
+	}
+	if e.StartDate >= today() {
+		a.renderEvent(w, r, e, "A completed event needs a date in the past. For a trek that is still to come, use New event.")
+		return
+	}
+	var n int
+	if err := a.db.QueryRow(`SELECT COUNT(*) FROM treks WHERE id = ?`, e.TrekID).Scan(&n); err != nil || n == 0 {
+		a.renderEvent(w, r, e, "Please pick a trek from the list.")
+		return
+	}
+	folder := ""
+	if raw := strings.TrimSpace(r.FormValue("folder")); raw != "" {
+		var ok bool
+		if folder, ok = driveFolderID(raw); !ok {
+			a.renderEvent(w, r, e, flashErrors["bad_album"])
+			return
+		}
+	}
+	tx, err := a.db.Begin()
+	if err != nil {
+		a.serverError(w, err)
+		return
+	}
+	defer tx.Rollback()
+	res, err := tx.Exec(`INSERT INTO batches (trek_id, lead_id, start_date, seats, status, opens_at) VALUES (?, ?, ?, 1, 'live', '')`,
+		e.TrekID, nullID(int(e.LeadID)), e.StartDate)
+	if err != nil {
+		a.serverError(w, err)
+		return
+	}
+	id, _ := res.LastInsertId()
+	if folder != "" {
+		if _, err := tx.Exec(`INSERT INTO event_albums (batch_id, folder_id) VALUES (?, ?)`, id, folder); err != nil {
+			a.serverError(w, err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		a.serverError(w, err)
+		return
+	}
+	redirect(w, r, "/admin/events/%d?msg=completed_added", id)
 }

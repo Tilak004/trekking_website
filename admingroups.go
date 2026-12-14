@@ -82,7 +82,7 @@ type AssignableBatch struct {
 func (a *App) assignableBatches() ([]AssignableBatch, error) {
 	rows, err := a.db.Query(`SELECT b.id, t.name, b.start_date, COALESCE(b.lead_id, 0), COALESCE(l.name, '')
 FROM batches b JOIN treks t ON t.id = b.trek_id LEFT JOIN leads l ON l.id = b.lead_id
-WHERE b.status = 'live' AND b.start_date >= date('now') ORDER BY b.start_date, t.name`)
+WHERE b.status = 'live' AND b.start_date >= date('now', '+330 minutes') ORDER BY b.start_date, t.name`)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func (a *App) adminAssignLead(w http.ResponseWriter, r *http.Request) {
 		redirect(w, r, "/admin/leads?err=lead_not_approved")
 		return
 	}
-	if _, err := a.db.Exec(`UPDATE batches SET lead_id = ? WHERE id = ? AND status = 'live' AND start_date >= date('now')`,
+	if _, err := a.db.Exec(`UPDATE batches SET lead_id = ? WHERE id = ? AND status = 'live' AND start_date >= date('now', '+330 minutes')`,
 		leadID, formInt(r, "batch_id")); err != nil {
 		a.serverError(w, err)
 		return

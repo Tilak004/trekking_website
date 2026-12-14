@@ -275,7 +275,7 @@ type LeadBatch struct {
 
 func (a *App) queryUpcomingForLead(leadID int64) ([]LeadBatch, error) {
 	rows, err := a.db.Query(`SELECT t.name, t.slug, b.start_date FROM batches b JOIN treks t ON t.id = b.trek_id
-WHERE b.lead_id = ? AND t.active = 1 AND ` + trekRevealedSQL + ` AND b.status = 'live' AND b.start_date >= date('now') ORDER BY b.start_date LIMIT 20`, leadID)
+WHERE b.lead_id = ? AND t.active = 1 AND ` + trekRevealedSQL + ` AND b.status = 'live' AND b.start_date >= date('now', '+330 minutes') ORDER BY b.start_date LIMIT 20`, leadID)
 	if err != nil {
 		return nil, err
 	}

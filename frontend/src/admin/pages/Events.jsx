@@ -76,7 +76,7 @@ export function Events() {
   const trek = (d.Treks || []).find((t) => t.ID === d.Trek);
   return (
     <>
-      <div className="c-head"><h1>Events</h1><Link className="btn" to={`/admin/events/new${d.Trek ? `?trek=${d.Trek}` : ''}`}>+ New event</Link></div>
+      <div className="c-head"><h1>Events</h1><span><Link className="btn ghost" to={`/admin/events/new?completed=1${d.Trek ? `&trek=${d.Trek}` : ''}`}>+ Add completed event</Link> <Link className="btn" to={`/admin/events/new${d.Trek ? `?trek=${d.Trek}` : ''}`}>+ New event</Link></span></div>
       <p className="muted">An <b>event</b> is one date of a trek: when it runs, how many seats, who leads it, and who registered.
         The trek itself (name, price, itinerary, photos) is edited under <Link to="/admin/treks">Treks</Link>, once, and shared by all its dates.
         Drafts are only visible here until you publish them.</p>
@@ -133,6 +133,46 @@ export function Events() {
   );
 }
 
+// CompletedForm records a trek that already happened, with its Google Drive folder of photos and
+// videos, so it shows under Gallery > Completed treks. No seats, booking window or registrations.
+function CompletedForm({ d }) {
+  const { submit, busy, error } = useSubmit();
+  const yesterday = new Date(Date.parse(d.Today) - 86400000).toISOString().slice(0, 10);
+  return (
+    <>
+      <p className="crumb"><Link to="/admin/events">← Events</Link></p>
+      <div className="c-head"><h1>Add a completed event</h1></div>
+      <p className="muted">For a trek that has already taken place, including ones run before this website existed. It appears under
+        <b> Gallery → Completed treks</b> with the photos and videos from your Drive folder. It can't be booked and has no registrations.</p>
+      <form onSubmit={submit('/admin/events/new')} className="form panel c-form">
+        {error && <div className="flash err">{error}</div>}
+        <input type="hidden" name="completed" value="1" />
+        <div className="row">
+          <label>Trek
+            <select name="trek_id" required defaultValue={d.Event.TrekID || ''}>
+              <option value="">Choose a trek…</option>
+              {d.Treks.map((t) => <option key={t.ID} value={t.ID}>{t.Name}{!t.Active ? ' (hidden)' : ''}</option>)}
+            </select>
+            <span className="hint">Not listed? <Link to="/admin/treks/new">Create the trek</Link> first. The trek must be visible to trekkers for its photos to show.</span>
+          </label>
+          <label>Date the trek took place <Vis to="public" /> <input type="date" name="start_date" max={yesterday} required /></label>
+          <label>Trek lead <Vis to="public" />
+            <select name="lead_id" defaultValue="0">
+              <option value="0">— none —</option>
+              {d.Leads.map((l) => <option key={l.ID} value={l.ID}>{l.Name}</option>)}
+            </select>
+          </label>
+          <label>Google Drive folder link <Vis to="public" />
+            <input name="folder" placeholder="https://drive.google.com/drive/folders/…" />
+            <span className="hint">Share the folder as <b>Anyone with the link</b> (Viewer) first. You can also add or change it later on the event.</span>
+          </label>
+        </div>
+        <div className="row-btns"><button className="btn" disabled={busy}>Save completed event</button></div>
+      </form>
+    </>
+  );
+}
+
 // Create a new event, or view/edit one (with its publish controls and registrations).
 export function EventPage() {
   const { id } = useParams();
@@ -144,6 +184,7 @@ export function EventPage() {
   if (!d) return <PageState page={page} />;
   const e = d.Event;
   const isNew = !e.ID;
+  if (isNew && d.Completed) return <CompletedForm d={d} />;
 
   return (
     <>

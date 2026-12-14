@@ -185,6 +185,7 @@ var flashMessages = map[string]string{
 	"customers_merged":  "Accounts merged. The guest's bookings now sit under the other account.",
 	"album_saved":       "Photos & videos folder saved. It shows under Gallery → Completed treks once the event date has passed.",
 	"album_removed":     "Photos & videos folder removed from this event.",
+	"completed_added":   "Completed event added. It shows under Gallery → Completed treks once its folder has photos or videos.",
 }
 
 var flashErrors = map[string]string{

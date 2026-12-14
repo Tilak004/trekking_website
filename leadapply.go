@@ -221,7 +221,7 @@ func (a *App) adminSetLeadStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	if status == LeadRemoved {
 		// Their upcoming dates stay bookable but need a new lead; proposals are dropped.
-		if _, err := tx.Exec(`UPDATE batches SET lead_id = NULL WHERE lead_id = ? AND status = 'live' AND start_date >= date('now')`, id); err != nil {
+		if _, err := tx.Exec(`UPDATE batches SET lead_id = NULL WHERE lead_id = ? AND status = 'live' AND start_date >= date('now', '+330 minutes')`, id); err != nil {
 			a.serverError(w, err)
 			return
 		}

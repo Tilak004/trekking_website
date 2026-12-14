@@ -323,11 +323,11 @@ SELECT t.id, t.slug, t.name, t.region, t.duration, t.distance_km, t.max_altitude
        t.price, t.summary, t.description, t.pickup_points, t.photo, t.active,
        t.best_season, t.itinerary, t.inclusions, t.exclusions, t.things_to_carry, t.faqs,
        t.lat, t.lng, t.tags, t.elevation, t.trail_status, t.trail_note, t.trail_updated, t.reveal_at, t.original_price,
-       COALESCE((SELECT MIN(b.start_date) FROM batches b WHERE b.trek_id = t.id AND b.status = 'live' AND b.start_date >= date('now') AND ` + batchOpenedSQL + `
+       COALESCE((SELECT MIN(b.start_date) FROM batches b WHERE b.trek_id = t.id AND b.status = 'live' AND b.start_date >= date('now', '+330 minutes') AND ` + batchOpenedSQL + `
           AND b.seats > (SELECT COALESCE(SUM(k.people), 0) FROM bookings k WHERE k.batch_id = b.id AND k.status IN ('approved', 'completed'))), ''),
-       COALESCE((SELECT MIN(b.opens_at) FROM batches b WHERE b.trek_id = t.id AND b.status = 'live' AND b.start_date >= date('now')
+       COALESCE((SELECT MIN(b.opens_at) FROM batches b WHERE b.trek_id = t.id AND b.status = 'live' AND b.start_date >= date('now', '+330 minutes')
           AND NOT ` + batchOpenedSQL + `), ''),
-       (SELECT COUNT(*) FROM batches b WHERE b.trek_id = t.id AND b.status = 'live' AND b.start_date >= date('now')),
+       (SELECT COUNT(*) FROM batches b WHERE b.trek_id = t.id AND b.status = 'live' AND b.start_date >= date('now', '+330 minutes')),
        (SELECT COALESCE(AVG(r.trek_rating), 0.0) FROM reviews r JOIN bookings k ON k.id = r.booking_id
           JOIN batches b ON b.id = k.batch_id WHERE b.trek_id = t.id),
        (SELECT COUNT(*) FROM reviews r JOIN bookings k ON k.id = r.booking_id
@@ -388,7 +388,7 @@ func (a *App) batchesForTrek(trekID int64, upcomingOnly bool) ([]Batch, error) {
 	q := batchSelect + ` WHERE b.trek_id = ?`
 	if upcomingOnly {
 		// The public view: approved (live) dates, upcoming ones and those finished in the last month.
-		q += ` AND b.start_date >= date('now', '-30 days') AND b.status = 'live'`
+		q += ` AND b.start_date >= date('now', '+330 minutes', '-30 days') AND b.status = 'live'`
 	}
 	return a.queryBatches(q+` ORDER BY b.start_date`, trekID)
 }

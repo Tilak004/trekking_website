@@ -114,3 +114,40 @@ func TestCompletedPages(t *testing.T) {
 		}
 	}
 }
+
+func TestCompletedEventForm(t *testing.T) {
+	db, err := openDB(t.TempDir() + "/t.db")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	a := &App{db: db, photosDir: t.TempDir(), adminMode: true}
+	db.Exec(`INSERT INTO treks (id, slug, name, region, active) VALUES (201,'c-one','Old Betta','X',1)`)
+	post := func(form string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest("POST", "/admin/events/new", strings.NewReader(form))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		a.consoleSaveEvent(rec, req)
+		return rec
+	}
+	count := func() (n int) {
+		db.QueryRow(`SELECT COUNT(*) FROM batches WHERE trek_id = 201`).Scan(&n)
+		return
+	}
+	folder := "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUv"
+	if post("completed=1&trek_id=201&start_date=2999-01-01&folder="); count() != 0 {
+		t.Error("a future date must be refused")
+	}
+	if post("completed=1&trek_id=201&start_date=2020-05-05&folder=nonsense"); count() != 0 {
+		t.Error("a bad folder link must be refused")
+	}
+	rec := post("completed=1&trek_id=201&start_date=2020-05-05&folder=" + folder)
+	if rec.Code >= 400 || count() != 1 {
+		t.Fatalf("status %d, events %d: %s", rec.Code, count(), rec.Body.String())
+	}
+	var status, f string
+	db.QueryRow(`SELECT b.status, a.folder_id FROM batches b JOIN event_albums a ON a.batch_id = b.id WHERE b.trek_id = 201`).Scan(&status, &f)
+	if status != "live" || f != "1AbCdEfGhIjKlMnOpQrStUv" {
+		t.Errorf("status %q folder %q", status, f)
+	}
+}

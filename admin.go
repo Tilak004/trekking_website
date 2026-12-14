@@ -11,8 +11,9 @@ import (
 	"time"
 )
 
-// today returns the current UTC date, matching SQLite's date('now').
-func today() string { return time.Now().UTC().Format("2006-01-02") }
+// today returns the current date in India. Trek dates are Indian calendar days, so a trek on the 13th
+// counts as past from midnight Indian time. SQL compares with date('now', '+330 minutes') to match.
+func today() string { return time.Now().In(istZone).Format("2006-01-02") }
 
 func (a *App) adminSetBookingStatus(w http.ResponseWriter, r *http.Request) {
 	status := r.FormValue("status")

@@ -60,7 +60,7 @@ func (a *App) nextLeads() (map[int64]LeadMini, error) {
 	rows, err := a.db.Query(`
 SELECT b.trek_id, l.name, l.slug, l.photo, l.verified
 FROM batches b JOIN leads l ON l.id = b.lead_id
-WHERE b.start_date >= date('now') AND b.status = 'live' AND l.active = 1 AND l.status = 'approved'
+WHERE b.start_date >= date('now', '+330 minutes') AND b.status = 'live' AND l.active = 1 AND l.status = 'approved'
 ORDER BY b.start_date`)
 	if err != nil {
 		return nil, err
