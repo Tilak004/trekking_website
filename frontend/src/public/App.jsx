@@ -39,8 +39,8 @@ export default function App() {
         <Route path="/lead-with-us" element={<LeadApply />} />
         <Route path="/lead" element={<LeadDashboard />} />
         <Route path="/gallery" element={<Gallery />} />
-        <Route path="/gallery/completed" element={<CompletedTreks />} />
-        <Route path="/gallery/completed/:id" element={<CompletedAlbum />} />
+        <Route path="/completed-treks" element={<CompletedTreks />} />
+        <Route path="/completed-treks/:id" element={<CompletedAlbum />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/terms" element={<Terms />} />

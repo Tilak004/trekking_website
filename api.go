@@ -134,8 +134,8 @@ func (a *App) shellMeta(r *http.Request) (title, desc, image string, found bool)
 		if t.Photo != "" {
 			image = "/photos/" + t.Photo
 		}
-	case strings.HasPrefix(p, "/gallery/completed/"):
-		id, _ := strconv.ParseInt(strings.TrimPrefix(p, "/gallery/completed/"), 10, 64)
+	case strings.HasPrefix(p, "/completed-treks/"):
+		id, _ := strconv.ParseInt(strings.TrimPrefix(p, "/completed-treks/"), 10, 64)
 		list, err := a.completedTreks(` AND b.id = ?`, id)
 		if err != nil || len(list) == 0 {
 			return "Album not found · " + site.Name, desc, image, false

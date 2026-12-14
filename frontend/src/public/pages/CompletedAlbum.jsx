@@ -15,7 +15,7 @@ export default function CompletedAlbum() {
 
   return (
     <PageShell>
-      <p className="back"><Link to="/gallery/completed">← Completed treks</Link></p>
+      <p className="back"><Link to="/completed-treks">← Completed treks</Link></p>
       <header className="page-head">
         <h1>{a.Name}</h1>
         <p className="muted">{a.Region} · {fmtDate(a.Date)}{items.length > 0 && ` · ${items.length} photos and videos`}</p>

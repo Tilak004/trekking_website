@@ -97,19 +97,19 @@ func TestCompletedPages(t *testing.T) {
 		h(rec, req)
 		return rec.Code, rec.Body.String()
 	}
-	code, body := get(a.galleryCompleted, "/gallery/completed", "")
+	code, body := get(a.galleryCompleted, "/completed-treks", "")
 	if code != 200 || !strings.Contains(body, "One Betta") || strings.Contains(body, "Three") || strings.Contains(body, "Four") || strings.Contains(body, `"Two"`) {
 		t.Fatalf("list: %d %s", code, body)
 	}
 	if !strings.Contains(body, `"Photos":1`) || !strings.Contains(body, `"Videos":1`) {
 		t.Errorf("counts missing: %s", body)
 	}
-	code, body = get(a.galleryAlbum, "/gallery/completed/11", "11")
+	code, body = get(a.galleryAlbum, "/completed-treks/11", "11")
 	if code != 200 || !strings.Contains(body, "VID1234567890/preview") {
 		t.Fatalf("album: %d %s", code, body)
 	}
 	for _, id := range []string{"12", "13", "14", "99", "x"} {
-		if code, _ := get(a.galleryAlbum, "/gallery/completed/"+id, id); code != 404 {
+		if code, _ := get(a.galleryAlbum, "/completed-treks/"+id, id); code != 404 {
 			t.Errorf("album %s: status %d, want 404", id, code)
 		}
 	}

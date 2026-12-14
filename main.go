@@ -128,8 +128,8 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("GET /contact", a.staticPage("contact.html"))
 	mux.HandleFunc("POST /contact", a.contactEnquire)
 	mux.HandleFunc("GET /gallery", a.galleryPage)
-	mux.HandleFunc("GET /gallery/completed", a.galleryCompleted)
-	mux.HandleFunc("GET /gallery/completed/{id}", a.galleryAlbum)
+	mux.HandleFunc("GET /completed-treks", a.galleryCompleted)
+	mux.HandleFunc("GET /completed-treks/{id}", a.galleryAlbum)
 	mux.HandleFunc("GET /terms", a.staticPage("terms.html"))
 	mux.HandleFunc("GET /privacy", a.staticPage("privacy.html"))
 	mux.HandleFunc("GET /cancellation-policy", a.staticPage("cancellation.html"))
@@ -183,9 +183,9 @@ var flashMessages = map[string]string{
 	"event_published":   "Event published. Trekkers can now book it.",
 	"event_unpublished": "Event moved back to drafts. Trekkers can no longer see it.",
 	"customers_merged":  "Accounts merged. The guest's bookings now sit under the other account.",
-	"album_saved":       "Photos & videos folder saved. It shows under Gallery → Completed treks once the event date has passed.",
+	"album_saved":       "Photos & videos folder saved. It shows on the Completed Treks page once the event date has passed.",
 	"album_removed":     "Photos & videos folder removed from this event.",
-	"completed_added":   "Completed event added. It shows under Gallery → Completed treks once its folder has photos or videos.",
+	"completed_added":   "Completed event added. It shows on the Completed Treks page once its folder has photos or videos.",
 }
 
 var flashErrors = map[string]string{

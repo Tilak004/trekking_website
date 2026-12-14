@@ -200,7 +200,7 @@ Oracle's Always Free server, storage and traffic allowance: free. HTTPS certific
 
 ## Completed treks (photos and videos from Google Drive)
 
-The public Gallery has a "Completed treks" tab. Each past event can have a Google Drive folder attached
+The public site has a "Completed Treks" page (in the main menu). Each past event can have a Google Drive folder attached
 (admin console > Events > the event > "Photos & videos"). The site lists that folder straight from Drive:
 nothing is copied to the server, and files added to the folder show up within about 10 minutes.
 

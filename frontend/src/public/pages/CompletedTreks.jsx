@@ -3,7 +3,6 @@ import { PageState } from '../../components/common.jsx';
 import { usePage, useTitle } from '../../lib/usePage.js';
 import { fmtDate } from '../../lib/util.js';
 import PageShell from '../PageShell.jsx';
-import { GalleryTabs } from './Gallery.jsx';
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -20,11 +19,10 @@ export default function CompletedTreks() {
         <h1>Completed treks</h1>
         <p className="muted">Treks we have already done. Open one to see every photo and video from the day.</p>
       </header>
-      <GalleryTabs active="completed" />
       {list.length ? (
         <div className="grid">
           {list.map((c) => (
-            <Link className="card trek-card" to={`/gallery/completed/${c.ID}`} key={c.ID}>
+            <Link className="card trek-card" to={`/completed-treks/${c.ID}`} key={c.ID}>
               <div className="card-img" style={c.Cover ? { backgroundImage: `url('${c.Cover}')` } : undefined}>
               </div>
               <div className="card-body">

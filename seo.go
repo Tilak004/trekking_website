@@ -31,7 +31,7 @@ func noindex(p string) bool {
 var staticPages = []struct{ Path, Title, Desc string }{
 	{"/leads", "Trek leads", "Meet the trek leads who guide our weekend treks from Bangalore: experienced, verified and trail tested."},
 	{"/gallery", "Gallery", "Photos from our weekend treks around Bangalore and Karnataka."},
-	{"/gallery/completed", "Completed treks", "Photos and videos from the treks we have already completed around Bangalore and Karnataka."},
+	{"/completed-treks", "Completed treks", "Photos and videos from the treks we have already completed around Bangalore and Karnataka."},
 	{"/about", "About us", "Beyond Expeditions runs small-group weekend treks from Bangalore, with pickups in the city and leads who know every turn of the trail."},
 	{"/contact", "Contact", "Questions about a trek? Call, WhatsApp or write to Beyond Expeditions."},
 	{"/lead-with-us", "Lead with us", "Lead treks with Beyond Expeditions. Apply to guide small groups on weekend treks from Bangalore."},
@@ -42,7 +42,7 @@ var staticPages = []struct{ Path, Title, Desc string }{
 
 // knownPage reports whether a path is a page the React app has, so anything
 // else is answered with a real 404 instead of an empty 200.
-var knownPage = regexp.MustCompile(`^/($|treks/[^/]+$|leads(/[^/]+)?$|lead-with-us$|lead$|gallery(/completed(/\d+)?)?$|about$|contact$|terms$|privacy$|cancellation-policy$|login$|signup$|my$|my/bookings/\d+/sent$|pay/\d+/[^/]+$)`)
+var knownPage = regexp.MustCompile(`^/($|treks/[^/]+$|leads(/[^/]+)?$|lead-with-us$|lead$|gallery$|completed-treks(/\d+)?$|about$|contact$|terms$|privacy$|cancellation-policy$|login$|signup$|my$|my/bookings/\d+/sent$|pay/\d+/[^/]+$)`)
 
 // googleVerification is the Search Console ownership file: Google fetches
 // /<name> and expects exactly "google-site-verification: <name>".

@@ -17,7 +17,7 @@ function PostButton({ path, fields, className, children, confirm }) {
 }
 
 // AlbumPanel attaches a Google Drive folder of photos and videos to the event. Once the
-// date has passed, the folder shows on the public Gallery under "Completed treks".
+// date has passed, the folder shows on the public "Completed Treks" page.
 function AlbumPanel({ e, album }) {
   const { submit, busy } = useSubmit();
   const a = album || {};
@@ -25,7 +25,7 @@ function AlbumPanel({ e, album }) {
     <section className="panel">
       <h2>Photos &amp; videos <Vis to="public" /></h2>
       <p className="muted small">Paste the link of the Google Drive folder with this trek's photos and videos. After the trek date
-        {e.Past ? ' (already passed)' : ''}, it appears on the site under <b>Gallery → Completed treks</b>, read straight from Drive.
+        {e.Past ? ' (already passed)' : ''}, it appears on the site under the <b>Completed Treks</b> page, read straight from Drive.
         Add or remove files in Drive any time; the site follows within about 10 minutes.</p>
       <form key={a.Link || 'none'} onSubmit={submit(`/admin/events/${e.ID}/album`)} className="form">
         <label>Google Drive folder link
@@ -134,7 +134,7 @@ export function Events() {
 }
 
 // CompletedForm records a trek that already happened, with its Google Drive folder of photos and
-// videos, so it shows under Gallery > Completed treks. No seats, booking window or registrations.
+// videos, so it shows on the Completed Treks page. No seats, booking window or registrations.
 function CompletedForm({ d }) {
   const { submit, busy, error } = useSubmit();
   const yesterday = new Date(Date.parse(d.Today) - 86400000).toISOString().slice(0, 10);
@@ -143,7 +143,7 @@ function CompletedForm({ d }) {
       <p className="crumb"><Link to="/admin/events">← Events</Link></p>
       <div className="c-head"><h1>Add a completed event</h1></div>
       <p className="muted">For a trek that has already taken place, including ones run before this website existed. It appears under
-        <b> Gallery → Completed treks</b> with the photos and videos from your Drive folder. It can't be booked and has no registrations.</p>
+         the <b>Completed Treks</b> page with the photos and videos from your Drive folder. It can't be booked and has no registrations.</p>
       <form onSubmit={submit('/admin/events/new')} className="form panel c-form">
         {error && <div className="flash err">{error}</div>}
         <input type="hidden" name="completed" value="1" />

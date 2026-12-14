@@ -16,7 +16,7 @@ import (
 )
 
 // Completed treks: a past event can have a Google Drive folder of photos and
-// videos attached to it (admin → Events → the event). The public Gallery then
+// videos attached to it (admin → Events → the event). The public Completed Treks page then
 // lists the folder's files straight from Drive, so adding a file to the folder
 // is all it takes. Nothing is copied to our server: photos load from Google's
 // image servers and videos play in Google's embedded player.
@@ -265,7 +265,7 @@ ON CONFLICT(batch_id) DO UPDATE SET folder_id = excluded.folder_id`, id, folder)
 	redirect(w, r, "/admin/events/%d?msg=album_saved", id)
 }
 
-// ---- public: Gallery → Completed treks ----
+// ---- public: Completed Treks page ----
 
 // CompletedTrek is one card on the Completed treks tab.
 type CompletedTrek struct {
@@ -364,7 +364,7 @@ func (a *App) galleryAlbum(w http.ResponseWriter, r *http.Request) {
 
 // consoleSaveCompleted records a trek that already took place (for example one run before this
 // website existed): a published event on a past date, with no booking window, and optionally
-// its Google Drive folder. It then shows under Gallery > Completed treks.
+// its Google Drive folder. It then shows on the Completed Treks page.
 func (a *App) consoleSaveCompleted(w http.ResponseWriter, r *http.Request) {
 	e := Event{TrekID: int64(formInt(r, "trek_id")), StartDate: r.FormValue("start_date"),
 		LeadID: int64(formInt(r, "lead_id")), Seats: 1, Status: BatchLive}
