@@ -158,6 +158,8 @@ var flashMessages = map[string]string{
 	"welcome":           "Welcome aboard! Pick a trek and send us a booking request.",
 	"booked":            "Booking request sent. We'll confirm your seat shortly.",
 	"refunded":          "Refund marked as sent.",
+	"confirm_sent":      "Confirmation marked as sent.",
+	"confirm_unsent":    "Confirmation marked as not sent.",
 	"enquired":          "Thanks! We've got your enquiry and will call or WhatsApp you soon.",
 	"cancelled":         "Booking cancelled.",
 	"reviewed":          "Thanks for the review!",

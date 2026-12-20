@@ -99,7 +99,7 @@ func (a *App) adminSetPaid(w http.ResponseWriter, r *http.Request) {
 		_, err = a.db.Exec(`UPDATE bookings SET paid_at = datetime('now'), paid_amount = ?, hold_until = '' WHERE id = ?`, formInt(r, "amount"), pathID(r))
 	} else {
 		// Not paid after all: forget the trekker's UPI reference too, and don't let an old hold time cancel it.
-		_, err = a.db.Exec(`UPDATE bookings SET paid_at = '', paid_amount = 0, utr = '', claimed_at = '', hold_until = '' WHERE id = ?`, pathID(r))
+		_, err = a.db.Exec(`UPDATE bookings SET paid_at = '', paid_amount = 0, utr = '', claimed_at = '', hold_until = '', confirm_sent_at = '' WHERE id = ?`, pathID(r))
 	}
 	if err != nil {
 		a.serverError(w, err)

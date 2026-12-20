@@ -47,6 +47,9 @@ function Actions({ k, back }) {
   if (k.Status === 'approved') {
     return (
       <>
+        {(k.Claimed || k.PaidAt) && !k.HasGroupLink && (
+          <span className="warn small">No WhatsApp group link saved for this trek, so the confirmation goes without it. <Link to={`/admin/treks/${k.TrekID}`}>Add the link</Link></span>
+        )}
         {k.Claimed && (
           <>
             <ConfirmPay k={k} back={back} />
@@ -78,9 +81,14 @@ function Actions({ k, back }) {
           <Act path={`/admin/bookings/${id}/cancel`} back={back} className="btn small act-cancelled" confirm={`Cancel booking #${id}? Nothing was paid, so there is no refund.`}>Cancel</Act>
         )}
         {k.PaidAt && k.ConfirmWA && (
-          <a className="btn small act-approved" href={k.ConfirmWA} target="_blank" rel="noopener noreferrer" title="Opens WhatsApp to the trekker with the confirmation (and the trek group invite) written">Send confirmation</a>
+          <>
+            <a className={k.ConfirmSentAt ? 'btn small ghost' : 'btn small act-approved'} href={k.ConfirmWA} target="_blank" rel="noopener noreferrer"
+              title={`Opens WhatsApp to the trekker with the confirmation${k.HasGroupLink ? ' and the trek group link' : ''} written`}>{k.ConfirmSentAt ? 'Send again' : 'Send confirmation'}</a>
+            {k.ConfirmSentAt
+              ? <Act path={`/admin/bookings/${id}/confirm-sent`} fields={{ sent: 0 }} back={back} className="linklike small">Undo sent</Act>
+              : <Act path={`/admin/bookings/${id}/confirm-sent`} fields={{ sent: 1 }} back={back} className="btn small" title="Tap after you have pressed send in WhatsApp">Mark as sent</Act>}
+          </>
         )}
-        {k.PaidAt && !k.GroupInviteWA && <span className="muted small">Add the trek's WhatsApp group link to send an invite.</span>}
         {k.PaidAt && (
           <Act path={`/admin/bookings/${id}/paid`} fields={{ paid: 0 }} back={back} className="linklike small" confirm={`Mark booking #${id} as NOT paid?`}>Undo paid</Act>
         )}
@@ -167,6 +175,9 @@ export default function RegTable({ bookings, back, showEvent }) {
                 {k.Status === 'cancelled' && k.RefundReason === 'expired' && <><br /><span className="muted small">hold expired, never paid</span></>}
                 {k.PaidAt ? <><br /><span className="status paid">Paid ₹{inr(k.PaidAmount)}</span></>
                   : (k.Status === 'approved' || k.Status === 'requested') ? <><br /><span className="muted small">Due ₹{inr(k.Amount)}</span></> : null}
+                {k.PaidAt && k.Status === 'approved' && (k.ConfirmSentAt
+                  ? <><br /><span className="status completed">Confirmation sent</span><br /><span className="muted small">{fmtDateTime(k.ConfirmSentAt)}</span></>
+                  : <><br /><span className="status pending">Confirmation not sent</span></>)}
                 {k.Status === 'cancelled' && (
                   <>
                     {k.RefundedAt ? <><br /><span className="status completed">Refunded ₹{inr(k.RefundAmount)}</span></>

@@ -162,3 +162,23 @@ func (k Booking) ConfirmWA() string {
 	lines = append(lines, "", "See you on the trail!")
 	return whatsAppTo(k.UserPhone, strings.Join(lines, "\n"))
 }
+
+func migrateConfirmSent(db *sql.DB) {
+	db.Exec(`ALTER TABLE bookings ADD COLUMN confirm_sent_at TEXT NOT NULL DEFAULT ''`)
+}
+
+// adminMarkConfirmSent records that the admin sent the WhatsApp confirmation
+// (sent=1), or that they haven't after all. Opening WhatsApp doesn't prove the
+// message went out, so the admin says so.
+func (a *App) adminMarkConfirmSent(w http.ResponseWriter, r *http.Request) {
+	back, sep := backTo(r)
+	query, msg := `UPDATE bookings SET confirm_sent_at = '' WHERE id = ?`, "confirm_unsent"
+	if r.FormValue("sent") == "1" {
+		query, msg = `UPDATE bookings SET confirm_sent_at = datetime('now') WHERE id = ? AND status = 'approved' AND paid_at != ''`, "confirm_sent"
+	}
+	if _, err := a.db.Exec(query, pathID(r)); err != nil {
+		a.serverError(w, err)
+		return
+	}
+	redirect(w, r, "%s%smsg=%s", back, sep, msg)
+}

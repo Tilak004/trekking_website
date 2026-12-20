@@ -190,9 +190,10 @@ func (k Booking) MarshalJSON() ([]byte, error) {
 		Claimed         bool
 		HoldSecondsLeft int
 		ConfirmWA       string
+		HasGroupLink    bool
 	}{plain(k), k.Amount(), k.PayPath(), k.UPILink(), k.CustomerRefund(), k.RefundRule(), k.DaysToTrek(), k.TrekPassed(),
 		bookingsWALink(bookingMessage(k)), k.GroupLink(), k.GroupInviteWA(), k.ThankYouWA(publicURL()), k.CancelNoticeWA(),
-		k.Held(), k.Claimed(), k.HoldSecondsLeft(), k.ConfirmWA()})
+		k.Held(), k.Claimed(), k.HoldSecondsLeft(), k.ConfirmWA(), k.WhatsAppGroup != ""})
 }
 
 // scrubKeys are fields that exist on our structs but were never shown on public
@@ -219,6 +220,7 @@ func scrubKeys(page string, admin bool) map[string]bool {
 	}
 	// messages the admin sends from WhatsApp are for the console only
 	drop["GroupInviteWA"], drop["ThankYouWA"], drop["WhatsAppGroup"], drop["CancelNoticeWA"], drop["ConfirmWA"] = true, true, true, true, true
+	drop["ConfirmSentAt"], drop["HasGroupLink"] = true, true
 	return drop
 }
 

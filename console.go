@@ -64,6 +64,7 @@ func (a *App) adminRoutes() http.Handler {
 	mux.HandleFunc("POST /admin/bookings/{id}/claim-reject", adm(a.adminRejectClaim))
 	mux.HandleFunc("POST /admin/bookings/{id}/cancel", adm(a.adminCancelBooking))
 	mux.HandleFunc("POST /admin/bookings/{id}/refunded", adm(a.adminMarkRefunded))
+	mux.HandleFunc("POST /admin/bookings/{id}/confirm-sent", adm(a.adminMarkConfirmSent))
 	mux.HandleFunc("GET /admin/bookings/{id}/payreq", adm(a.adminPayRequest))
 	// The payment request page shows this QR; the public site serves the same image.
 	mux.HandleFunc("GET /pay/{id}/{token}/qr.png", adm(a.payQR))
@@ -528,7 +529,7 @@ func registrationFilter(r *http.Request) (where string, args []any, f map[string
 	if len(conds) > 0 {
 		where = "WHERE " + strings.Join(conds, " AND ")
 	}
-	return where, args, map[string]any{"Trek": trek, "Event": event, "Status": status, "Scope": scope, "User": user}
+	return where, args, map[string]any{"Trek": trek, "Event": event, "Status": status, "Scope": scope, "CustomerID": user}
 }
 
 func (a *App) consoleRegistrations(w http.ResponseWriter, r *http.Request) {
@@ -577,12 +578,18 @@ func (a *App) consoleRegistrations(w http.ResponseWriter, r *http.Request) {
 	}
 	f["Bookings"], f["Groups"], f["Events"], f["Statuses"], f["People"] = bookings, groups, events, registrationStatuses, people
 	f["ActivePeople"], f["Registrations"], f["Treks"] = activePeople, len(bookings), treks
-	if u, _ := f["User"].(int64); u > 0 {
+	if u, _ := f["CustomerID"].(int64); u > 0 {
 		var name string
 		a.db.QueryRow(`SELECT name FROM users WHERE id = ?`, u).Scan(&name)
 		f["UserName"] = name
 	}
-	f["Back"] = r.URL.RequestURI()
+	// Come back to the same filters, without the last action's message: otherwise
+	// the next action would show the old one.
+	back, q := *r.URL, r.URL.Query()
+	q.Del("msg")
+	q.Del("err")
+	back.RawQuery = q.Encode()
+	f["Back"] = back.RequestURI()
 	f["Query"] = r.URL.RawQuery
 	a.render(w, r, "console_registrations.html", f)
 }
