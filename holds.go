@@ -156,8 +156,7 @@ func (k Booking) ConfirmWA() string {
 		lines = append(lines, "", "Your booking (save this link, it opens on any phone):", publicURL()+k.PayPath())
 	}
 	if k.WhatsAppGroup != "" {
-		lines = append(lines, "", fmt.Sprintf("Please join the %s WhatsApp group for pickup details and updates:", k.TrekName), k.WhatsAppGroup,
-			"(We'll approve your request to join shortly.)")
+		lines = append(lines, "", fmt.Sprintf("Please join the %s WhatsApp group for pickup details and updates:", k.TrekName), k.WhatsAppGroup)
 	}
 	lines = append(lines, "", "See you on the trail!")
 	return whatsAppTo(k.UserPhone, strings.Join(lines, "\n"))
