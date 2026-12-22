@@ -51,7 +51,10 @@ export default function Analytics() {
         <div className="kpi"><span>In the pipeline</span><strong>₹{inr(d.PipelineValue)}</strong><em>requests not yet approved</em></div>
       </div>
       <div className="c-kpis">
-        <div className="kpi"><span>Lost</span><strong>₹{inr(d.LostValue)}</strong><em>cancelled + rejected</em></div>
+        <div className="kpi"><span>Refunded</span><strong>₹{inr(d.Refunded)}</strong>
+          <em>{d.Refunds} {d.Refunds === 1 ? 'refund' : 'refunds'} sent{d.RefundDue ? ` · ₹${inr(d.RefundDue)} still to refund` : ''}</em></div>
+        <div className="kpi"><span>Didn't go ahead</span><strong>{d.Dropped}</strong>
+          <em>{d.Dropped === 1 ? 'booking' : 'bookings'} cancelled or rejected{d.Expired ? ` · ${d.Expired} unpaid ${d.Expired === 1 ? 'hold' : 'holds'} expired (not counted)` : ''}</em></div>
         <div className="kpi"><span>Avg. booking value</span><strong>₹{inr(d.AvgValue)}</strong></div>
       </div>
 

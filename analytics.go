@@ -85,12 +85,23 @@ FROM bookings k JOIN batches b ON b.id = k.batch_id JOIN treks t ON t.id = b.tre
 	confirmedValue := confirmed.Value + completed.Value
 	confirmedPeople := confirmed.People + completed.People
 	confirmedBookings := confirmed.Bookings + completed.Bookings
-	lost := byStatus[StatusCancelled].Value + byStatus[StatusRejected].Value
 
 	var collected, toCollect int
 	a.db.QueryRow(`SELECT COALESCE(SUM(paid_amount), 0) FROM bookings WHERE paid_at != ''`).Scan(&collected)
 	a.db.QueryRow(`SELECT COALESCE(SUM(k.people * t.price), 0) FROM bookings k JOIN batches b ON b.id = k.batch_id JOIN treks t ON t.id = b.trek_id
 WHERE k.status IN (` + confirmedStatuses + `) AND k.paid_at = ''`).Scan(&toCollect)
+
+	// Cancellations in real money: refunds sent back, and refunds still owed.
+	var refunded, refunds, refundDue int
+	a.db.QueryRow(`SELECT COALESCE(SUM(refund_amount), 0), COUNT(*) FROM bookings
+WHERE status = 'cancelled' AND refund_amount > 0 AND refunded_at != ''`).Scan(&refunded, &refunds)
+	a.db.QueryRow(`SELECT COALESCE(SUM(refund_amount), 0) FROM bookings
+WHERE status = 'cancelled' AND refund_amount > 0 AND refunded_at = ''`).Scan(&refundDue)
+	// Bookings that didn't go ahead, counted (not valued): a seat hold that ran
+	// out without payment is counted apart, since the trekker often booked again.
+	var dropped, expired int
+	a.db.QueryRow(`SELECT COALESCE(SUM(status = 'rejected' OR (status = 'cancelled' AND refund_reason != ?)), 0),
+COALESCE(SUM(status = 'cancelled' AND refund_reason = ?), 0) FROM bookings`, RefundExpired, RefundExpired).Scan(&dropped, &expired)
 
 	var unique, repeat int
 	a.db.QueryRow(`SELECT COUNT(DISTINCT user_id) FROM bookings WHERE status IN (` + confirmedStatuses + `)`).Scan(&unique)
@@ -210,7 +221,7 @@ GROUP BY l.id ORDER BY 4 DESC LIMIT 15`)
 
 	a.render(w, r, "console_analytics.html", map[string]any{
 		"Collected": collected, "ToCollect": toCollect, "ConfirmedValue": confirmedValue, "PipelineValue": byStatus[StatusRequested].Value,
-		"LostValue": lost, "People": confirmedPeople, "Bookings": confirmedBookings, "AvgGroup": avgGroup, "AvgValue": avgValue,
+		"Refunded": refunded, "Refunds": refunds, "RefundDue": refundDue, "Dropped": dropped, "Expired": expired, "People": confirmedPeople, "Bookings": confirmedBookings, "AvgGroup": avgGroup, "AvgValue": avgValue,
 		"Unique": unique, "Repeat": repeat, "RepeatPct": pct(repeat, unique), "FillPct": pct(taken, seats),
 		"Funnel": funnel, "CollectedMonthly": bars(collectedMonthly), "Monthly": bars(monthly), "Ages": bars(ages), "Pickups": bars(pickups), "Signups": bars(signups),
 		"Treks": treks, "Leads": leads,
