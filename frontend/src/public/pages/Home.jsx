@@ -49,6 +49,39 @@ function Slides({ slides }) {
   );
 }
 
+// Long quotes get wider cards, so the cards end up roughly the same height.
+function quoteSize(q) {
+  if (q.length > 400) return ' wide';
+  if (q.length < 120) return ' narrow';
+  return '';
+}
+
+function Quote({ t, hidden }) {
+  return (
+    <figure className={'tm-card' + quoteSize(t.Quote)} aria-hidden={hidden || undefined}>
+      <span className="tm-mark" aria-hidden="true">“</span>
+      <blockquote>{t.Quote.split('\n\n').map((p, i) => <p key={i}>{p}</p>)}</blockquote>
+      <figcaption>A trekker on {t.Trek}</figcaption>
+    </figure>
+  );
+}
+
+// A slow, endless row of quotes. The set is repeated so the loop never shows
+// a gap; the copies are hidden from screen readers. It pauses on hover or
+// touch, and stands still (scrollable by hand) for people who turn off motion.
+function Testimonials({ items }) {
+  const set = [];
+  while (set.length < 6) set.push(...items);
+  return (
+    <div className="tm-marquee" style={{ '--tm-dur': `${set.length * 11}s` }}>
+      <div className="tm-track">
+        {set.map((t, i) => <Quote key={'a' + i} t={t} hidden={i >= items.length} />)}
+        {set.map((t, i) => <Quote key={'b' + i} t={t} hidden />)}
+      </div>
+    </div>
+  );
+}
+
 function Hero({ d, brand }) {
   if (d.HeroLayers) {
     return (
@@ -108,6 +141,15 @@ export default function Home() {
           <div><strong>{d.Stats.TreksDone}</strong><span>Treks completed</span></div>
           <div><strong>{d.Stats.Trekkers}</strong><span>Trekkers guided</span></div>
           {d.Stats.Reviews > 0 && <div><strong>★ {rating(d.Stats.AvgRating)}</strong><span>From {d.Stats.Reviews} reviews</span></div>}
+        </section>
+      )}
+
+      {d.Testimonials && d.Testimonials.length > 0 && (
+        <section className="section">
+          <div className="section-head">
+            <h2>What trekkers say</h2>
+          </div>
+          <Testimonials items={d.Testimonials} />
         </section>
       )}
 

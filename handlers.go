@@ -33,12 +33,12 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 	}
 	public, teased := splitTeased(treks)
 	ran := a.treksAlreadyRun()
-	var upcoming, soon []Trek
+	var upcoming, soon, done []Trek
 	for _, t := range public {
 		if t.NextBatch != "" {
 			upcoming = append(upcoming, t)
 		} else if t.Upcoming == 0 && ran[t.ID] {
-			continue // already done and nothing scheduled: it lives on the Completed Treks page, not as "Opening soon"
+			done = append(done, t) // already run, nothing scheduled: shown last as "Not open now", never as "Opening soon"
 		} else {
 			soon = append(soon, t)
 		}
@@ -56,6 +56,11 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 	for _, t := range append(append([]Trek{}, upcoming...), soon...) {
 		finder = append(finder, finderTrek(t))
 	}
+	for _, t := range done {
+		f := finderTrek(t)
+		f.Status, f.Opens = PhaseNotOpen, ""
+		finder = append(finder, f)
+	}
 	stats, err := a.trustStats()
 	if err != nil {
 		a.serverError(w, err)
@@ -70,7 +75,7 @@ func (a *App) home(w http.ResponseWriter, r *http.Request) {
 		photoReviews = photoReviews[:6]
 	}
 	a.render(w, r, "home.html", map[string]any{
-		"FinderData": finder, "Stats": stats, "PhotoReviews": photoReviews, "FAQs": a.homeFAQs(),
+		"FinderData": finder, "Stats": stats, "PhotoReviews": photoReviews, "Testimonials": testimonials, "FAQs": a.homeFAQs(),
 		"Treks": public, "Upcoming": upcoming, "Soon": soon, "Leads": leads, "MinPrice": minPrice, "HeroPhoto": a.heroPhoto(), "HeroSlides": a.heroSlides(treks), "HeroLayers": a.heroLayers(), "HeroStyle": a.heroStyle(), "Gallery": a.publicGallery(),
 	})
 }
@@ -100,7 +105,9 @@ func (a *App) trekPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := map[string]any{"Trek": t, "Batches": batches, "Reviews": reviews, "Existing": nil, "MetaDesc": t.Summary,
-		"BookingData": bookingData(t, batches, u), "Photos": a.listPhotos("treks/" + t.Slug)}
+		"BookingData": bookingData(t, batches, u), "Photos": a.listPhotos("treks/" + t.Slug),
+		// Already run with nothing scheduled: the page says "Not open now", not "Opening soon".
+		"NotOpen": t.Upcoming == 0 && a.treksAlreadyRun()[t.ID]}
 	if t.Photo != "" {
 		data["MetaImage"] = "/photos/" + t.Photo
 	}

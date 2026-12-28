@@ -155,7 +155,9 @@ func TestCompletedEventForm(t *testing.T) {
 
 // A trek that has already run and has nothing scheduled leaves the home page; it stays on
 // Completed Treks. Treks never run, or with a date coming, stay listed.
-func TestHomeHidesFinishedTreks(t *testing.T) {
+// A trek that has run and has nothing scheduled stays on the home page as
+// "Not open now", listed after the others, and never reads as "Opening soon".
+func TestHomeShowsFinishedTreksAsNotOpen(t *testing.T) {
 	db, err := openDB(t.TempDir() + "/t.db")
 	if err != nil {
 		t.Fatal(err)
@@ -168,15 +170,21 @@ func TestHomeHidesFinishedTreks(t *testing.T) {
  (301,'2020-01-01',10,'live'),(302,'2999-01-01',10,'draft'),(303,'2020-01-01',10,'live'),(303,'2999-01-01',10,'live')`)
 	rec := httptest.NewRecorder()
 	a.home(rec, httptest.NewRequest("GET", "/", nil))
-	var d struct{ FinderData []struct{ Slug string } }
+	var d struct {
+		FinderData []struct{ Slug, Status string }
+	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &d); err != nil {
 		t.Fatal(err)
 	}
-	seen := map[string]bool{}
+	status, order := map[string]string{}, []string{}
 	for _, f := range d.FinderData {
-		seen[f.Slug] = true
+		status[f.Slug] = f.Status
+		order = append(order, f.Slug)
 	}
-	if seen["h-done"] || !seen["h-new"] || !seen["h-again"] {
-		t.Errorf("finished trek listed=%v, never-run listed=%v, rerun listed=%v", seen["h-done"], seen["h-new"], seen["h-again"])
+	if status["h-done"] != PhaseNotOpen || status["h-new"] != PhaseOpeningSoon || status["h-again"] != PhaseOpen {
+		t.Errorf("statuses: finished=%q never-run=%q rerun=%q", status["h-done"], status["h-new"], status["h-again"])
+	}
+	if len(order) == 0 || order[len(order)-1] != "h-done" {
+		t.Errorf("finished trek should be listed last, got %v", order)
 	}
 }

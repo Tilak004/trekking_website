@@ -20,6 +20,8 @@ const (
 	PhaseOpen        = "open"
 	PhaseSoldOut     = "sold_out"
 	PhaseCompleted   = "completed"
+	// PhaseNotOpen is for a whole trek, not a date: it has run before and has no date coming.
+	PhaseNotOpen = "not_open"
 )
 
 const opensAtLayout = "2006-01-02 15:04:05"

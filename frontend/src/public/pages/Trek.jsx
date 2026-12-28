@@ -66,7 +66,7 @@ function Hero({ t, bookable, phase, opens }) {
           <TrailStatus t={t} />
           {bookable
             ? <a className="btn banner-cta" href="#book">Book now</a>
-            : <><span className="soon-tag banner-soon">{phase === 'sold_out' ? 'Sold out' : opens ? `Opening soon · ${opens}` : 'Opening soon'}</span>{' '}<a className="btn banner-cta" href="#enquire">Enquire now</a></>}
+            : <><span className="soon-tag banner-soon">{phase === 'sold_out' ? 'Sold out' : phase === 'not_open' ? 'Not open now' : opens ? `Opening soon · ${opens}` : 'Opening soon'}</span>{' '}<a className="btn banner-cta" href="#enquire">Enquire now</a></>}
         </div>
       </section>
       <div className="wrap">
@@ -169,7 +169,7 @@ export default function Trek() {
   const openBatches = dates.filter((b) => b.phase === 'open' && b.left > 0);
   const bookable = openBatches.length > 0;
   const soonDate = dates.find((b) => b.phase === 'opening_soon');
-  const phase = bookable ? 'open' : soonDate ? 'opening_soon' : dates.some((b) => b.phase === 'sold_out') ? 'sold_out' : 'opening_soon';
+  const phase = bookable ? 'open' : soonDate ? 'opening_soon' : dates.some((b) => b.phase === 'sold_out') ? 'sold_out' : d.NotOpen ? 'not_open' : 'opening_soon';
   const opens = soonDate ? soonDate.opens : '';
 
   return (
@@ -255,10 +255,10 @@ export default function Trek() {
 
           <section id="book" className="trek-section book-section">
             <span id="dates" />
-            <h2>{bookable ? 'Book or enquire' : phase === 'sold_out' ? 'Sold out' : 'Opening soon'}</h2>
+            <h2>{bookable ? 'Book or enquire' : phase === 'sold_out' ? 'Sold out' : phase === 'not_open' ? 'Not open now' : 'Opening soon'}</h2>
             <div className="book-grid">
               <div className="panel book-panel">
-                <h3>{bookable ? 'Book now' : phase === 'sold_out' ? 'All seats taken' : 'Bookings open soon'}</h3>
+                <h3>{bookable ? 'Book now' : phase === 'sold_out' ? 'All seats taken' : phase === 'not_open' ? 'No dates right now' : 'Bookings open soon'}</h3>
                 {closed && (
                   <div className="bp-none">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7.5v5.5M12 16.5v.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
@@ -273,16 +273,16 @@ export default function Trek() {
                   </>
                 ) : !bookable ? (
                   <>
-                    <div className="bp-none">
+                    <div className={'bp-none' + (phase === 'not_open' ? ' quiet' : '')}>
                       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M12 7.5v5.5M12 16.5v.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
-                      {' '}{phase === 'sold_out' ? 'All current departures are sold out' : soonDate ? `Bookings open ${opens}` : 'No departures open yet'}
+                      {' '}{phase === 'sold_out' ? 'All current departures are sold out' : soonDate ? `Bookings open ${opens}` : phase === 'not_open' ? "We've run this trek before, and there's no date for the next one yet" : 'No departures open yet'}
                     </div>
                     {dates.length > 0 && (
                       <ul className="date-status">
                         {dates.map((b) => <li key={b.id}><b>{b.label}</b> <span className={`ds ${b.phase}`}>{b.phase === 'opening_soon' ? `Opens ${b.opens}` : b.phase === 'sold_out' ? 'Sold out' : 'Event completed'}</span></li>)}
                       </ul>
                     )}
-                    <p className="bk-hint">Send us an enquiry and we'll let you know as soon as seats open.</p>
+                    <p className="bk-hint">{phase === 'not_open' ? "Send us an enquiry and we'll let you know when we run it again." : "Send us an enquiry and we'll let you know as soon as seats open."}</p>
                   </>
                 ) : (
                   <Booking key={slug} d={d.BookingData} returnTime={returnTime(t.Itinerary)} />
