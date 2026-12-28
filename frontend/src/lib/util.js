@@ -47,6 +47,14 @@ export function blocks(s) {
   });
 }
 
+// The time the itinerary says the group gets back to Bangalore ("2:00 – 3:00 PM"),
+// from its last "Arrive in Bangalore" step; empty when there is none with a time.
+export function returnTime(itinerary) {
+  const arrive = /(arriv\w*|back|reach\w*)\s+(back\s+)?(in|to|at)?\s*bangalore/i;
+  const b = blocks(itinerary).filter((x) => arrive.test(`${x.Title} ${x.Body}`) && /\d/.test(x.Title)).pop();
+  return b ? b.Title.replace(/^day\s*\d+\s*[·:-]\s*/i, '') : '';
+}
+
 export const digitsOnly = (s) => String(s || '').replace(/\D/g, '');
 
 // A wa.me link to a phone number (10-digit Indian numbers get +91) with text filled in.

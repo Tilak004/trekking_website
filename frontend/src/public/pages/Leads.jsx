@@ -10,7 +10,7 @@ const FOUNDER_LEADS = [
     text: 'Ironman finisher. Swims, cycles and runs further than most people drive on a weekend.' },
   { name: 'Lepakshi', photo: 'lepakshi.jpg', alt: "Lepakshi with a finisher's medal at the BMF Ultra", role: '24-hour adventure racer',
     text: 'Races 24-hour adventure races. Happiest when the trail goes on longer than planned.' },
-  { name: 'Tilak', photo: 'tilak.jpg', alt: 'Tilak jumping in the snow on a Himalayan trek', role: 'Western Ghats regular',
+  { name: 'Tilak', photo: 'tilak.jpg', alt: 'Tilak on a hilltop in the Western Ghats', role: 'Western Ghats regular',
     text: 'Knows the Western Ghats trail by trail, and has trekked the Himalayas too. Happiest planning the next one.' },
 ];
 

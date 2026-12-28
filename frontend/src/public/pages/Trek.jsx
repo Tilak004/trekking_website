@@ -6,7 +6,7 @@ import PhotoGrid from '../../components/PhotoGrid.jsx';
 import { track } from '../../lib/analytics.js';
 import { usePage, useTitle } from '../../lib/usePage.js';
 import { useSubmit } from '../../lib/useSubmit.js';
-import { blocks, carryGroups, fmtDate, inr, lines, mentions, paras, parsePickups, photoURL, rating, whatsappTo } from '../../lib/util.js';
+import { blocks, carryGroups, fmtDate, inr, lines, mentions, paras, parsePickups, photoURL, rating, returnTime, whatsappTo } from '../../lib/util.js';
 import { useSession } from '../../lib/session.jsx';
 import { useWhatsAppMessage } from '../Layout.jsx';
 import PageShell from '../PageShell.jsx';
@@ -285,7 +285,7 @@ export default function Trek() {
                     <p className="bk-hint">Send us an enquiry and we'll let you know as soon as seats open.</p>
                   </>
                 ) : (
-                  <Booking key={slug} d={d.BookingData} />
+                  <Booking key={slug} d={d.BookingData} returnTime={returnTime(t.Itinerary)} />
                 )}
                 <ul className="assurances">
                   <li>Seat held for 10 minutes while you pay</li>

@@ -55,6 +55,10 @@ export default function LeadApply() {
 
   return (
     <PageShell hero={<Hero />}>
+      <div className="soon-banner">
+        <strong>Trek lead applications open soon</strong>
+        <span>We aren't taking on new trek leads just yet. You can fill in your profile now, and we'll get in touch as soon as we start.</span>
+      </div>
       <div className="two-col">
         <div>
           {d.HasLead && <Status form={f} brand={Brand} site={Site} />}

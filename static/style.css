@@ -1966,3 +1966,11 @@ html[data-theme~="sage"] .site-footer .footer-grid > div > a, html[data-theme~="
 .drive-grid a:hover .play-badge { background: var(--sun); color: var(--on-sun); }
 .lightbox .lb-video { width: min(100%, 1100px); aspect-ratio: 16 / 9; max-height: 100%; border: 0; border-radius: 8px; background: #000; }
 .back { margin: 0 0 6px; }
+
+/* Booking: when the group gets back to Bangalore */
+.bk-return { margin: 12px 0 4px; padding: 9px 12px; border-radius: 10px; background: var(--err-bg); border: 1px solid var(--err); color: var(--err); font-size: .9rem; line-height: 1.45; }
+.bk-return b { white-space: nowrap; }
+/* Lead with us: applications not open yet */
+.soon-banner { display: flex; flex-direction: column; gap: 2px; margin: 0 0 18px; padding: 11px 14px; border-radius: 10px; background: var(--warn-bg); border: 1px solid var(--sun); border-left-width: 4px; }
+.soon-banner strong { color: var(--text); }
+.soon-banner span { color: var(--text-soft); font-size: .95rem; }

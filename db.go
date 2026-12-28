@@ -310,6 +310,7 @@ func openDB(path string) (*sql.DB, error) {
 	migrateEventCancel(db)
 	migrateHolds(db)
 	migrateConfirmSent(db)
+	migrateReturnTime(db)
 	migratePhases(db)
 	migrateAlbums(db)
 	removeSampleEvents(db)

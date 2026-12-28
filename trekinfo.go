@@ -94,3 +94,20 @@ func parsePickups(text string) []Pickup {
 	}
 	return out
 }
+
+// migrateReturnTime moves the "12:00 PM · Arrive in Bangalore" step of the
+// itineraries to "2:00 – 3:00 PM" (late arrivals and breakfast stops make noon
+// unrealistic). It runs once: a trek set back to 12:00 PM afterwards in the
+// admin console is left alone. Only that exact step changes.
+func migrateReturnTime(db *sql.DB) {
+	const done = "migrated_return_time_2pm"
+	var n int
+	if db.QueryRow(`SELECT COUNT(*) FROM settings WHERE key = ?`, done).Scan(&n); n > 0 {
+		return
+	}
+	for _, nl := range []string{"\r\n", "\n"} {
+		db.Exec(`UPDATE treks SET itinerary = replace(itinerary, ?, ?) WHERE instr(itinerary, ?) > 0`,
+			"12:00 PM"+nl+"Arrive in Bangalore", "2:00 – 3:00 PM"+nl+"Arrive in Bangalore", "12:00 PM"+nl+"Arrive in Bangalore")
+	}
+	db.Exec(`INSERT OR IGNORE INTO settings (key, value) VALUES (?, datetime('now'))`, done)
+}

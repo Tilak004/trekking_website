@@ -18,7 +18,7 @@ const digits = (s) => digitsOnly(s).slice(-10);
 
 // Two stages: (1) date + number of people, (2) contact details, pickup and a
 // note, then send.
-export default function Booking({ d }) {
+export default function Booking({ d, returnTime }) {
   const { submit, busy, error } = useSubmit();
   const firstOpen = d.batches.find((b) => b.phase === 'open' && b.left > 0);
   const [step, setStep] = useState(0);
@@ -121,6 +121,10 @@ export default function Booking({ d }) {
 
       {touched && problems[step] && <p className="bk-err">{problems[step]}</p>}
       {error && <p className="bk-err">{error}</p>}
+
+      {returnTime && (
+        <p className="bk-return">Back in Bangalore around <b>{returnTime}</b>. Late arrivals and food stops can take it this late, so please plan the rest of your day around it.</p>
+      )}
 
       <div className="bk-nav bk-actions">
         {step === 0
