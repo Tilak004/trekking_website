@@ -143,17 +143,6 @@ Source layout: `src/public/` (website pages), `src/admin/` (console pages), `src
 
 Trek coordinates, finder tags and elevation profiles are edited in Admin → Treks.
 
-## Demo data
-
-To see the site full of sample trek leads, trekkers, trek dates, bookings and reviews without touching real data:
-
-```
-cd web && npm run seed:demo      # copies beyond.db → beyond-demo.db and adds sample people (made with Faker)
-cd .. && ./beyond.exe -addr :8092 -db beyond-demo.db
-```
-
-Every demo account uses the password `demo1234` and an `@example.com` email, and demo phone numbers start with `00000`. **Never run the live site on the demo database**: the sample leads and reviews are made up.
-
 ## Trek-lead applications
 
 Anyone with an account can apply to lead treks at `/lead-with-us` (profile, treks done, certifications, photo upload). Applications stay hidden until an admin approves them in Admin → Trek Leads. Admins can also tick **Verified** once they've checked a lead's ID and experience, which adds a ✓ badge to the lead's profile. Uploaded photos are saved in `photos/leads/`.
