@@ -2,14 +2,33 @@ import { useRef, useState } from 'react';
 import { post } from '../lib/api.js';
 import { photoURL } from '../lib/util.js';
 
+// iPhone photos are often HEIC/HEIF, which browsers can't show and the server doesn't
+// keep. Convert them to JPEG here, before upload. The converter is large, so it is only
+// loaded when a HEIC file is actually chosen.
+const isHeic = (f) => /^image\/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+
+async function toUploadable(file) {
+  if (!isHeic(file)) return file;
+  const { heicTo } = await import('heic-to');
+  const blob = await heicTo({ blob: file, type: 'image/jpeg', quality: 0.9 });
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+}
+
 // Uploads image files to the server one by one: [{ path }] for the files that
 // went through, and the first error message otherwise.
 async function uploadFiles(files, folder) {
   const done = [];
   let error = '';
-  for (const file of files) {
-    if (!/^image\//.test(file.type)) {
-      error = `${file.name} isn't an image.`;
+  for (const original of files) {
+    if (!/^image\//.test(original.type) && !isHeic(original)) {
+      error = `${original.name} isn't an image.`;
+      continue;
+    }
+    let file;
+    try {
+      file = await toUploadable(original);
+    } catch {
+      error = `${original.name}: couldn't read this HEIC photo. Export it as a JPG and try again.`;
       continue;
     }
     const body = new FormData();
@@ -18,7 +37,7 @@ async function uploadFiles(files, folder) {
     try {
       done.push(await post('/admin/photos/upload', body));
     } catch (e) {
-      error = `${file.name}: ${e.message}`;
+      error = `${original.name}: ${e.message}`;
     }
   }
   return { done, error };
@@ -43,7 +62,7 @@ function DropZone({ multiple, onFiles, busy, children }) {
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files); }}
     >
-      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple={multiple} hidden
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple={multiple} hidden
         onChange={(e) => { take(e.target.files); e.target.value = ''; }} />
       {children}
     </div>
@@ -79,7 +98,7 @@ export function PhotoPicker({ name, value, options, folder = 'uploads', emptyLab
         {current ? <img src={photoURL(current)} alt="" /> : <span className="dz-empty" aria-hidden="true">+</span>}
         <span className="dz-text">
           {busy ? 'Uploading…' : <><strong>Drag a photo here</strong> or click to upload from your computer</>}
-          <small>JPG, PNG or WebP, up to 15 MB</small>
+          <small>JPG, PNG, WebP or HEIC, up to 15 MB</small>
         </span>
       </DropZone>
       {error && <div className="flash err">{error}</div>}
@@ -125,7 +144,7 @@ export function TrekPhotos({ slug, photos }) {
         <span className="dz-empty" aria-hidden="true">+</span>
         <span className="dz-text">
           {busy ? 'Uploading…' : <><strong>Drag photos here</strong> or click to choose several</>}
-          <small>JPG, PNG or WebP, up to 15 MB each. Shown in file-name order.</small>
+          <small>JPG, PNG, WebP or HEIC, up to 15 MB each. Shown in file-name order.</small>
         </span>
       </DropZone>
       {error && <div className="flash err">{error}</div>}

@@ -50,7 +50,7 @@ func (a *App) adminUploadPhoto(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSuffix(header.Filename, path.Ext(header.Filename))
 	rel, err := a.savePhoto(file, folder, name)
 	if err != nil {
-		fail(http.StatusBadRequest, "Upload the photo as a JPG, PNG or WebP image.")
+		fail(http.StatusBadRequest, "Upload the photo as a JPG, PNG or WebP image (HEIC photos are converted in the admin before upload).")
 		return
 	}
 	apiJSON(w, http.StatusOK, map[string]string{"path": rel})
