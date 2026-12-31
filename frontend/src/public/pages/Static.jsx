@@ -34,7 +34,7 @@ export function About() {
           <p>We're three friends who've spent years on trails, races and summits. Somewhere along the way we noticed that the trek lead makes or breaks the day: the right pace, a calm voice on a slippery descent, knowing exactly where to stop for the view. So we started Beyond Expeditions to give every trekker that kind of day.</p>
           <h2>Where we learned it</h2>
           <p>We learned map reading, compass work, first aid and how to look after ourselves outdoors in the NCC (National Cadet Corps). Since then we've kept learning, on our own treks and beyond, and built on what the NCC taught us.</p>
-          <p>Now we bring it to every trek. Along the trail our leads teach the parts of a compass and how to use one, reading topographical maps, natural navigation, basic first aid and how to survive if you get lost. <Link to="/map-reading-navigation">See what you'll learn</Link>.</p>
+          <p>Now we bring it to every trek. Along the trail our leads teach the parts of a compass and how to use one, reading topographical maps, natural navigation, basic first aid and how to survive if you get lost. <Link to="/map-reading-navigation">More on map reading &amp; navigation on our treks</Link>.</p>
         </div>
         <div className="about-values">
           <div><strong>Safety, always</strong><span>Every batch has an experienced lead and a first-aid kit. If the weather turns, we turn back. No summit is worth it.</span></div>
