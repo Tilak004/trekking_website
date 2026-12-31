@@ -13,6 +13,7 @@ import CompletedAlbum from './pages/CompletedAlbum.jsx';
 import { About, Contact, Terms, Privacy, Cancellation } from './pages/Static.jsx';
 import { Login, Signup } from './pages/Auth.jsx';
 import { My, BookingSent, Pay } from './pages/Bookings.jsx';
+import Skills from './pages/Skills.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 // Reports each page the visitor opens to Google Analytics, a moment after it loads so
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/gallery" element={<Gallery />} />
         <Route path="/completed-treks" element={<CompletedTreks />} />
         <Route path="/completed-treks/:id" element={<CompletedAlbum />} />
+        <Route path="/map-reading-navigation" element={<Skills />} />
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/terms" element={<Terms />} />

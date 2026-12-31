@@ -32,6 +32,7 @@ var staticPages = []struct{ Path, Title, Desc string }{
 	{"/leads", "Trek leads", "Meet the trek leads who guide our weekend treks from Bangalore: experienced, verified and trail tested."},
 	{"/gallery", "Gallery", "Photos from our weekend treks around Bangalore and Karnataka."},
 	{"/completed-treks", "Completed treks", "Photos and videos from the treks we have already completed around Bangalore and Karnataka."},
+	{skillsPath, "Map reading & navigation on treks near Bangalore", "Learn map reading, compass use, natural navigation, basic first aid and survival skills on adventurous weekend treks near Bangalore, taught on the trail by leads trained in the NCC."},
 	{"/about", "About us", "Beyond Expeditions runs small-group weekend treks from Bangalore, with pickups in the city and leads who know every turn of the trail."},
 	{"/contact", "Contact", "Questions about a trek? Call, WhatsApp or write to Beyond Expeditions."},
 	{"/lead-with-us", "Lead with us", "Lead treks with Beyond Expeditions. Apply to guide small groups on weekend treks from Bangalore."},
@@ -42,7 +43,7 @@ var staticPages = []struct{ Path, Title, Desc string }{
 
 // knownPage reports whether a path is a page the React app has, so anything
 // else is answered with a real 404 instead of an empty 200.
-var knownPage = regexp.MustCompile(`^/($|treks/[^/]+$|leads(/[^/]+)?$|lead-with-us$|lead$|gallery$|completed-treks(/\d+)?$|about$|contact$|terms$|privacy$|cancellation-policy$|login$|signup$|my$|my/bookings/\d+/sent$|pay/\d+/[^/]+$)`)
+var knownPage = regexp.MustCompile(`^/($|treks/[^/]+$|leads(/[^/]+)?$|lead-with-us$|lead$|gallery$|completed-treks(/\d+)?$|map-reading-navigation$|about$|contact$|terms$|privacy$|cancellation-policy$|login$|signup$|my$|my/bookings/\d+/sent$|pay/\d+/[^/]+$)`)
 
 // googleVerification is the Search Console ownership file: Google fetches
 // /<name> and expects exactly "google-site-verification: <name>".
@@ -167,6 +168,15 @@ func (a *App) structuredData(r *http.Request, base string) []byte {
 	if p == "/" {
 		graph = append(graph, map[string]any{"@type": "WebSite", "@id": base + "/#site", "name": site.Name, "url": base + "/", "publisher": map[string]any{"@id": base + "/#org"}},
 			faqPage(a.homeFAQs()))
+	}
+	if p == skillsPath {
+		graph = append(graph, faqPage(skillsFAQs), map[string]any{
+			"@type": "BreadcrumbList",
+			"itemListElement": []any{
+				map[string]any{"@type": "ListItem", "position": 1, "name": "Home", "item": base + "/"},
+				map[string]any{"@type": "ListItem", "position": 2, "name": "Map reading & navigation", "item": base + p},
+			},
+		})
 	}
 	if slug, ok := strings.CutPrefix(p, "/treks/"); ok {
 		if t, err := a.trekWhere(`t.slug = ? AND t.active = 1`, slug); err == nil {

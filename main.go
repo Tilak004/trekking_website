@@ -125,6 +125,7 @@ func (a *App) routes() http.Handler {
 	mux.HandleFunc("POST /lead/dates/{id}/withdraw", a.requireUser(a.leadWithdrawDate))
 	mux.HandleFunc("POST /lead-with-us", a.requireUser(a.leadApply))
 	mux.HandleFunc("GET /about", a.staticPage("about.html"))
+	mux.HandleFunc("GET "+skillsPath, a.skillsPage)
 	mux.HandleFunc("GET /contact", a.staticPage("contact.html"))
 	mux.HandleFunc("POST /contact", a.contactEnquire)
 	mux.HandleFunc("GET /gallery", a.galleryPage)

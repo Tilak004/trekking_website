@@ -2004,3 +2004,39 @@ html[data-theme~="sage"] .site-footer .footer-grid > div > a, html[data-theme~="
   .tm-card[aria-hidden="true"] { display: none; }
   .tm-card { scroll-snap-align: start; }
 }
+
+/* Map reading & navigation page */
+.about-story.single { grid-template-columns: 1fr; max-width: 52rem; }
+.skills-grid { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.skills-treks { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .75rem; }
+.skills-treks li { display: flex; flex-direction: column; gap: .2rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1rem; }
+.skills-cta { text-align: center; }
+
+/* Desktop menu: eight links on one line. Items never wrap; spacing and size
+   step down on narrower screens (phones use the menu button instead). */
+@media (min-width: 1001px) {
+  .menu a, .nav-right .btn { white-space: nowrap; }
+  .site-header .menu { gap: clamp(12px, 1.5vw, 24px); }
+}
+@media (min-width: 1001px) and (max-width: 1280px) {
+  .site-header .menu a { font-size: .78rem; letter-spacing: .04em; }
+  .brand-name i { display: none; }
+}
+/* Tablets: the same menu button and drop-down as phones. */
+@media (min-width: 641px) and (max-width: 1000px) {
+  .nav { position: relative; }
+  .menu-btn { display: block; width: 28px; height: 22px; position: relative; cursor: pointer; }
+  .menu-btn span, .menu-btn span::before, .menu-btn span::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; background: #fff; border-radius: 2px; }
+  .menu-btn span { top: 10px; }
+  .menu-btn span::before { top: -7px; }
+  .menu-btn span::after { top: 7px; }
+  .site-header .menu {
+    display: none; position: absolute; top: 60px; right: 12px; width: 220px; z-index: 30; margin: 0;
+    flex-direction: column; align-items: stretch; gap: 0; padding: 6px;
+    background: var(--forest-900); border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.3);
+  }
+  .site-header .menu a { padding: 9px 12px; border-radius: 8px; font-size: .95rem; text-align: left; text-transform: none; letter-spacing: 0; }
+  .site-header .menu a::after { display: none; }
+  .menu a:hover { background: rgba(255,255,255,.08); }
+  .menu-toggle:checked ~ .menu { display: flex; }
+}
